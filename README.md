@@ -44,6 +44,11 @@ This project provides a simple Node.js/Express server with a `/healthz` endpoint
     # This executes the DDL if a script already exists in the migrations folder.
 	npx prisma migrate dev --name init
 	```
+	
+	```sh
+    # For production release, run.
+	npx prisma migrate deploy
+	```
 
 6. **Start the server**
 	```sh
