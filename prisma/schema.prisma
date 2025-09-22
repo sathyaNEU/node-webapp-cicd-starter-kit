@@ -13,3 +13,27 @@ model health_checks {
 
   @@index([check_datetime])
 }
+
+model users {
+  id              Int         @id @default(autoincrement())  
+  first_name      String
+  last_name       String
+  password        String
+  username        String      @unique
+  account_created DateTime    @default(now())
+  account_updated DateTime    @updatedAt
+  rel_products    products[]   
+}
+
+model products {
+  id                Int       @id @default(autoincrement())
+  name              String
+  description       String
+  sku               String    @unique
+  manufacturer      String
+  quantity          Int
+  date_added        DateTime  @default(now())  
+  date_last_updated DateTime  @updatedAt
+  owner_user_id     Int 
+  rel_owner_user    users     @relation(fields: [owner_user_id], references: [id])
+}
