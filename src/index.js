@@ -144,9 +144,15 @@ app.put("/v1/product", async (req, res) => {
     || !validator.isInt(quantity.toString(), { min: 0 }) || !validator.isInt(productId.toString(), { min: 0 })) {
     return res.status(400).json({ error: "Invalid input" });
   }
+  const [username, password] = extractCredentials(req.headers["authorization"]);
+  const user = await prisma.users.findUnique({
+    where: { username, password }
+  });
+  console.log(user)
+  if (!user) return res.sendStatus(401)
   try {
     const updatedProduct = await prisma.products.update({
-      where: { id: parseInt(productId) },
+      where: { id: parseInt(productId), owner_user_id: user.id },
       data: {
         name,
         description,
@@ -181,6 +187,12 @@ app.patch("/v1/product", async (req, res) => {
   if (!hasAtleastOneField || hasUnknownFields) {
     return res.status(400).json({ error: "Invalid input" });
   }
+  const [username, password] = extractCredentials(req.headers["authorization"]);
+  const user = await prisma.users.findUnique({
+    where: { username, password }
+  });
+  console.log(user)
+  if (!user) return res.sendStatus(401)
   const patchData = {};
   for (const field in allowedFields) {
     if (field in req.body && allowedFields[field] === 'alphanumeric') {
@@ -194,7 +206,7 @@ app.patch("/v1/product", async (req, res) => {
   }
   try {
     const updatedProduct = await prisma.products.update({
-      where: { id: parseInt(productId) },
+      where: { id: parseInt(productId), owner_user_id: user.id },
       data: patchData,
     });
     return res.status(200).json(updatedProduct);
