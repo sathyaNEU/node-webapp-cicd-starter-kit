@@ -52,7 +52,7 @@ app.get("/v1/user", async (req, res) => {
     return { status: 400, user: null };
   }
   const user = await prisma.users.findUnique({
-    where: { id: parseInt(userId), username, password }
+    where: { id: parseInt(userId.toString().trim()), username, password }
   });
   if (!user) {
     return res.sendStatus(404);
@@ -65,11 +65,9 @@ app.get("/v1/user", async (req, res) => {
 app.get("/v1/product", async (req, res) => {
   if (payloadCheck(req)) return res.sendStatus(400);
   const { productId } = req.query;
-  if (!productId) {
-    return res.sendStatus(400);
-  }
+  if (!productId) return res.sendStatus(400);
   const product = await prisma.products.findUnique({
-    where: { id: parseInt(productId) }
+    where: { id: parseInt(productId.toString().trim()) }
   });
   if (!product) return res.sendStatus(404);
   res.status(200).json(product)
@@ -97,6 +95,42 @@ app.post("/v1/user", async (req, res) => {
 
 });
 
+app.put("/v1/user", async (req, res) => {
+  if (!headerCheck(req)) return res.sendStatus(401)
+  const { userId } = req.query;
+  if (!userId) return res.sendStatus(400);
+  const cleanedData = {
+    first_name: (req.body.first_name || '').trim(),
+    last_name: (req.body.last_name || '').trim(),
+    username: (req.body.username || '').trim(),
+    password: (req.body.password || '').trim(),
+  }
+  const { first_name, last_name, username, password } = cleanedData;
+  if (!isValidAlpha(first_name) || !isValidAlpha(last_name)
+    || !validator.isEmail(username) || !isValidPassword(password) || !validator.isInt(userId.toString(), { min: 0 })) {
+    return res.status(400).json({ error: "Invalid input" });
+  }
+  const [_username, _password] = extractCredentials(req.headers["authorization"]);
+  const user = await prisma.users.findUnique({
+    where: { id: parseInt(userId.toString().trim()), username: _username, password: _password }
+  });
+  if (!user) return res.sendStatus(401)
+    console.log(user)
+  try {
+    const updatedUser = await prisma.users.update({
+      where: { id: user.id },
+      data: cleanedData,
+    });
+    delete updatedUser.password;
+    return res.status(200).json(updatedUser);
+  } catch (error) {
+    if (error.code === "P2002") {
+      return res.status(409).json({ error: "username already exists" });
+    }
+    return res.sendStatus(404);
+  }
+});
+
 app.post("/v1/product", async (req, res) => {
   if (!headerCheck(req)) return res.sendStatus(401)
   if (queryCheck(req)) return res.sendStatus(400);
@@ -110,7 +144,7 @@ app.post("/v1/product", async (req, res) => {
   const { name, description, sku, manufacturer, quantity } = cleanedData;
   if (!isValidAlphanumeric(name) || !isValidAlphanumeric(manufacturer)
     || !isValidAlphanumeric(description) || !isValidAlphanumeric(sku)
-    || !validator.isInt(quantity.toString(), { min: 0 })) {
+    || !validator.isInt(quantity.toString(), { min: 0, max: 100 })) {
     return res.status(400).json({ error: "Invalid input" });
   }
   const [username, password] = extractCredentials(req.headers["authorization"]);
@@ -131,6 +165,7 @@ app.post("/v1/product", async (req, res) => {
 app.put("/v1/product", async (req, res) => {
   if (!headerCheck(req)) return res.sendStatus(401)
   const { productId } = req.query;
+  if (!productId) return res.sendStatus(400);
   const cleanedData = {
     name: (req.body.name || '').trim(),
     description: (req.body.description || '').trim(),
@@ -141,12 +176,17 @@ app.put("/v1/product", async (req, res) => {
   const { name, description, sku, manufacturer, quantity } = cleanedData;
   if (!isValidAlphanumeric(name) || !isValidAlphanumeric(manufacturer)
     || !isValidAlphanumeric(description) || !isValidAlphanumeric(sku)
-    || !validator.isInt(quantity.toString(), { min: 0 }) || !validator.isInt(productId.toString(), { min: 0 })) {
+    || !validator.isInt(quantity.toString(), { min: 0, max:100 }) || !validator.isInt(productId.toString(), { min: 0 })) {
     return res.status(400).json({ error: "Invalid input" });
   }
+  const [username, password] = extractCredentials(req.headers["authorization"]);
+  const user = await prisma.users.findUnique({
+    where: { username, password }
+  });
+  if (!user) return res.sendStatus(401)
   try {
     const updatedProduct = await prisma.products.update({
-      where: { id: parseInt(productId) },
+      where: { id: parseInt(productId.toString().trim()), owner_user_id: user.id },
       data: {
         name,
         description,
@@ -168,6 +208,7 @@ app.put("/v1/product", async (req, res) => {
 app.patch("/v1/product", async (req, res) => {
   if (!headerCheck(req)) return res.sendStatus(401)
   const { productId } = req.query;
+  if (!productId) return res.sendStatus(400);
   const allowedFields = {
     name: 'alphanumeric',
     description: 'alphanumeric',
@@ -181,6 +222,11 @@ app.patch("/v1/product", async (req, res) => {
   if (!hasAtleastOneField || hasUnknownFields) {
     return res.status(400).json({ error: "Invalid input" });
   }
+  const [username, password] = extractCredentials(req.headers["authorization"]);
+  const user = await prisma.users.findUnique({
+    where: { username, password }
+  });
+  if (!user) return res.sendStatus(401)
   const patchData = {};
   for (const field in allowedFields) {
     if (field in req.body && allowedFields[field] === 'alphanumeric') {
@@ -188,13 +234,13 @@ app.patch("/v1/product", async (req, res) => {
       patchData[field] = req.body[field].trim();
     }
     if (field in req.body && allowedFields[field] === 'integer') {
-      if (!validator.isInt(req.body[field]?.toString().trim(), { min: 0 })) return res.status(400).json({ error: "Invalid input" });
+      if (!validator.isInt(req.body[field]?.toString().trim(), { min: 0, max: 100 })) return res.status(400).json({ error: "Invalid input" });
       patchData[field] = parseInt(req.body[field]?.toString().trim());
     }
   }
   try {
     const updatedProduct = await prisma.products.update({
-      where: { id: parseInt(productId) },
+      where: { id: parseInt(productId.toString().trim()), owner_user_id: user.id },
       data: patchData,
     });
     return res.status(200).json(updatedProduct);
@@ -202,6 +248,26 @@ app.patch("/v1/product", async (req, res) => {
     if (error.code === "P2002") {
       return res.status(409).json({ error: "SKU already exists" });
     }
+    return res.sendStatus(404);
+  }
+});
+
+app.delete("/v1/product", async (req, res) => {
+  if (!headerCheck(req)) return res.sendStatus(401)
+  if (payloadCheck(req)) return res.sendStatus(400);
+  const { productId } = req.query;
+  if (!productId) return res.sendStatus(400);
+  const [username, password] = extractCredentials(req.headers["authorization"]);
+  const user = await prisma.users.findUnique({
+    where: { username, password }
+  });
+  if (!user) return res.sendStatus(401)
+  try {
+    const updatedProduct = await prisma.products.delete({
+      where: { id: parseInt(productId.toString().trim()), owner_user_id: user.id },
+    });
+    return res.sendStatus(204);
+  } catch (error) {
     return res.sendStatus(404);
   }
 });
