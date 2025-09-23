@@ -5,7 +5,7 @@
   "main": "src/index.js",
   "type": "module",
   "scripts": {
-    "bootstrap": "node src/bootstrap.js && npx prisma migrate dev --name init",
+    "bootstrap": "node src/bootstrap.js && npx prisma migrate dev",
     "start": "node src/index.js",
     "dev": "nodemon src/index.js"
   },
