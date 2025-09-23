@@ -1,19 +1,33 @@
 import validator from "validator";
+import bcrypt from "bcrypt";
+
+export async function hashPassword(password) {
+  const rounds = 10;
+  const hash = await bcrypt.hash(password, rounds);
+  return hash;
+}
+
+export async function verifyPassword(password, hash) {
+  return await bcrypt.compare(password, hash);
+}
 
 export function isValidAlpha(name) {
-  return validator.isAlpha(name?.replace(/[\s'-]/g, ""), "en-US") &&
+  name = name || '';
+  return validator.isAlpha(name.replace(/[\s'-]/g, ""), "en-US") &&
          name?.length >= 2 &&
          name?.length <= 50;
 }
 
 export function isValidAlphanumeric(name) {
-  return validator.isAlphanumeric(name?.replace(/[\s'-]/g, ""), "en-US") &&
+  name = name || '';
+  return validator.isAlphanumeric(name.replace(/[\s'-]/g, ""), "en-US") &&
          name?.length >= 2 &&
          name?.length <= 50;
 }
 
 export function isValidPassword(password) {
-  return validator.isStrongPassword(password, {
+  password = password || '';
+  return validator.isStrongPassword((password || ''), {
     minLength: 6,
     minLowercase: 1,
     minUppercase: 1,
