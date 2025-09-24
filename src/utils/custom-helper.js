@@ -1,5 +1,62 @@
 import validator from "validator";
 import bcrypt from "bcrypt";
+import {z} from "zod";
+
+const textWithSpecialChars = /^[\x20-\x7E\s]*$/; // Printable ASCII + whitespace
+
+export const userQuerySchema = z.object({
+  userId: z.string().transform((val) => parseInt(val, 10)).pipe(z.number().int().min(0))
+}).strict();
+
+export const productQuerySchema = z.object({
+  productId: z.string().transform((val) => parseInt(val, 10)).pipe(z.number().int().min(0))
+}).strict();
+
+export const productPostSchema = z.object({
+  name: z.string().trim().toLowerCase().regex(/^[a-zA-Z0-9\s]+$/), // Keep restrictive for names
+  description: z.string().trim().toLowerCase().regex(textWithSpecialChars),
+  sku: z.string().trim().toLowerCase().regex(textWithSpecialChars),
+  manufacturer: z.string().trim().toLowerCase().regex(textWithSpecialChars),
+  quantity: z.number().int().min(0).max(100)
+}).strict();
+
+export const productPutSchema = z.object({
+  name: z.string().trim().toLowerCase().regex(/^[a-zA-Z0-9\s]+$/),
+  description: z.string().trim().toLowerCase().regex(textWithSpecialChars),
+  sku: z.string().trim().toLowerCase().regex(textWithSpecialChars),
+  manufacturer: z.string().trim().toLowerCase().regex(textWithSpecialChars),
+  quantity: z.number().int().min(0).max(100)
+}).strict();
+
+export const productPatchSchema = z.object({
+  name: z.string().trim().toLowerCase().regex(/^[a-zA-Z0-9\s]+$/).optional(),
+  description: z.string().trim().toLowerCase().regex(textWithSpecialChars).optional(),
+  sku: z.string().trim().toLowerCase().regex(textWithSpecialChars).optional(),
+  manufacturer: z.string().trim().toLowerCase().regex(textWithSpecialChars).optional(),
+  quantity: z.number().int().min(0).max(100).optional()
+}).refine(data => Object.keys(data).length > 0, {
+  message: "At least one field is required"
+}).strict();
+
+export const userPostSchema = z.object({
+  first_name: z.string().trim().toLowerCase().regex(/^[a-zA-Z]+$/),
+  last_name: z.string().trim().toLowerCase().regex(/^[a-zA-Z]+$/),
+  username: z.string().email().toLowerCase(),
+  password: z.string().refine(isValidPassword, {
+    message: "Password does not meet requirements"
+  })
+}).strict();
+
+export const userPutSchema = z.object({
+  first_name: z.string().trim().toLowerCase().regex(/^[a-zA-Z]+$/),
+  last_name: z.string().trim().toLowerCase().regex(/^[a-zA-Z]+$/),
+  password: z.string().trim()
+    .min(6)
+    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/, {
+      message: "Password must contain at least 1 lowercase, 1 uppercase, 1 number, and 1 symbol"
+    })
+}).strict();
+
 
 export async function hashPassword(password) {
   const rounds = 10;
