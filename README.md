@@ -59,8 +59,37 @@ This project provides a comprehensive Node.js/Express server with user managemen
 	# Option 2: Using npm script
 	npm run start
 	```
+## Test
 
----
+### 1. Create and activate a Python virtual environment
+
+```bash
+python -m venv .venv
+```
+
+### Linux / macOS
+```bash
+source .venv/bin/activate
+```
+
+## 2. Install dependencies
+
+```bash
+pip install pytest requests
+```
+
+## 3. Run tests and check results
+
+```bash
+[ "$(pytest -v tests/test_a02.py | grep PASSED | wc -l)" -eq 9 ] \
+  && echo "✅ All 9 tests PASSED" \
+  || echo "❌ Some tests FAILED"
+```
+
+```sh
+# Run this command for detailed analysis 
+pytest -v tests/test_a02.py
+```
 
 ## API Documentation
 
