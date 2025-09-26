@@ -1,0 +1,36 @@
+name: Continous Integration prototyping workflow
+
+on:
+  pull_request:
+    branches:
+      - prototyping
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: node:22-bookworm-slim
+    services:
+          postgres:
+            image: postgres:latest
+            env:
+              POSTGRES_USER: postgres
+              POSTGRES_PASSWORD: postgres@123
+              POSTGRES_DB: postgres
+            ports:
+              - 5432:5432
+            options: >-
+              --health-cmd="pg_isready"
+              --health-interval=10s
+              --health-timeout=5s
+              --health-retries=5
+    steps: 
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install deps
+        run: npm install
+      
+      - name: Check Postgres health
+        run: pg_isready -h postgres -p 5432 -U postgres
+
+
