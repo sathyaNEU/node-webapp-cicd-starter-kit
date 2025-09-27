@@ -8,7 +8,6 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    container: node:22-bookworm-slim
     env:
       db_hostname: localhost
       db_port: 5432
@@ -16,7 +15,7 @@ jobs:
       db_password: postgres@123
       entrypoint_db: postgres
       target_db: dev_db
-      taraget_schema: dev_schema
+      target_schema: dev_schema
       DATABASE_URL: postgresql://postgres:postgres%40123@localhost:5432/dev_db?schema=dev_schema
     services:
           postgres:
@@ -34,7 +33,10 @@ jobs:
               --health-retries=5
     steps: 
       - name: Install PostgreSQL client
-        run: apt-get update && apt-get install -y postgresql-client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Setup Node
+        run: actions/setup-node@v4
 
       - name: Checkout code
         uses: actions/checkout@v4
