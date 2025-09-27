@@ -65,9 +65,9 @@ jobs:
           PGPASSWORD: ${{ env.db_password }}
 
       - name: Run Node Application Server
-        run: npm run start & sleep 5
+        run: npm run start & sleep 10
 
       - name: Test healthcheck endpoint
-        run: curl -X GET http://localhost:3000/healthz
+        run: curl -vvvv -X GET http://localhost:3000/healthz
       
 
