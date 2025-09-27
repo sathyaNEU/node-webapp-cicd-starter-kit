@@ -50,5 +50,7 @@ jobs:
 
       - name: bootstrap db
         run: npm run bootstrap
-
+      
+      - name: Query health_checks table
+        run: psql -h localhost -p 5432 -U ${{ env.db_username }} -d ${{ env.target_db }} -c "SELECT * FROM ${{ env.target_schema }}.health_checks;"
 
