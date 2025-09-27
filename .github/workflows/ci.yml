@@ -8,6 +8,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    container: node:22-bookworm-slim
     services:
           postgres:
             image: postgres:latest
@@ -28,9 +29,6 @@ jobs:
 
       - name: Checkout code
         uses: actions/checkout@v4
-      
-      - name: Install Node
-        uses: actions/setup-node@v4
 
       - name: Install deps
         run: npm install
