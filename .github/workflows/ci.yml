@@ -44,14 +44,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: Test Python version
-        run: python --version 
-
-      - name: Install python requirements
-        run: pip install -r requirements.txt  
-
       - name: Install deps
-        run: npm install
+        run: |
+          npm run start
+          pip install -r requirements.txt
       
       - name: Check Postgres health
         run: pg_isready -h localhost -p 5432 -U ${{ env.db_username }}
