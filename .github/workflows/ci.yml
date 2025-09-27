@@ -46,7 +46,7 @@ jobs:
 
       - name: Install deps
         run: |
-          npm run start
+          npm install
           pip install -r requirements.txt
       
       - name: Check Postgres health
