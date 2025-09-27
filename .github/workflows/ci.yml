@@ -1,4 +1,4 @@
-name: Continous Integration prototyping workflow
+name: ci
 
 on:
   pull_request:
