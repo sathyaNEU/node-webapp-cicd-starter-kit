@@ -1,4 +1,4 @@
-name: Continous Integration prototyping workflow-1
+name: Continous Integration prototyping workflow
 
 on:
   pull_request:
