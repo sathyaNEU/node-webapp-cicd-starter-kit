@@ -36,6 +36,6 @@ jobs:
         run: npm install
       
       - name: Check Postgres health
-        run: pg_isready -h postgres -p 5432 -U postgres
+        run: pg_isready -h localhost -p 5432 -U postgres
 
 
