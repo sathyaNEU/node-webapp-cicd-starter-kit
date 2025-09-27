@@ -48,7 +48,7 @@ jobs:
       - name: Check Postgres health
         run: pg_isready -h localhost -p 5432 -U ${{ env.db_username }}
 
-      - name: env check
-        run: echo $db_username
+      - name: bootstrap db
+        run: npm run bootstrap
 
 
