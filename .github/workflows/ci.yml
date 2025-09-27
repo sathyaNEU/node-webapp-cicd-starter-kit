@@ -38,9 +38,17 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
 
+      - name: Setup Python
+        uses: actions/setup-python@v6
 
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+
+      - name: Test Python version
+        uses: python --version 
+
+      - name: Install python requirements
+        uses: pip install -r requirements.txt  
 
       - name: Install deps
         run: npm install
@@ -55,3 +63,8 @@ jobs:
         run: psql -h localhost -p 5432 -U ${{ env.db_username }} -d ${{ env.target_db }} -c "SELECT * FROM ${{ env.target_schema }}.health_checks;"
         env:
           PGPASSWORD: ${{ env.db_password }}
+
+      - name: Run Node Application Server
+        run: npm run start && sleep 5
+      
+
