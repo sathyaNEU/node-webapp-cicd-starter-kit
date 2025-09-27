@@ -34,7 +34,7 @@ jobs:
               --health-retries=5
     steps: 
       - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+        run: apt-get update && apt-get install -y postgresql-client
 
       - name: Checkout code
         uses: actions/checkout@v4
