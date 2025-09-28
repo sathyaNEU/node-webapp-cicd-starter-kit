@@ -66,4 +66,7 @@ jobs:
         env:
           PGPASSWORD: ${{ env.db_password }}
       
+      - name: Run Pytest
+        run: pytest -v -s tests/test_a03.py
+      
 

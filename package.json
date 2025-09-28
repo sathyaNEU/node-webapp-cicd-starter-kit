@@ -7,7 +7,8 @@
   "scripts": {
     "bootstrap": "node src/bootstrap.js && npx prisma migrate dev",
     "start": "node src/index.js",
-    "dev": "nodemon src/index.js"
+    "dev": "nodemon src/index.js",
+    "test": "pytest tests/test_a02.py"
   },
   "author": "",
   "license": "ISC",
