@@ -10,18 +10,21 @@ const prisma = new PrismaClient();
 app.use(express.json());
 const PORT = 3000;
 
+app.use((req, res, next) => {
+  res.set({
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    'Pragma': 'no-cache',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  next();
+});
+
 app.all("/healthz", (req, res, next) => {
-  if (req.method !== 'GET') {
-    res.set("Cache-Control", "no-cache, no-store, must-revalidate");
-    res.set("Allow", "GET");
-    return res.status(405).send();
-  }
+  if (req.method !== 'GET') return res.status(405).send();
   next();
 });
 
 app.get("/healthz", async (req, res) => {
-  res.set("Cache-Control", "no-cache, no-store, must-revalidate");
-
   if (Object.keys(req.query).length > 0) {
     console.log("No query parameters allowed");
     return res.status(400).send();
@@ -42,17 +45,12 @@ app.get("/healthz", async (req, res) => {
 });
 
 app.all("/v1/user", (req, res, next) => {
-  if (!['GET', 'POST', 'PUT'].includes(req.method)) {
-    res.set("Cache-Control", "no-cache, no-store, must-revalidate");
-    res.set("Allow", "GET, POST, PUT");
-    return res.status(405).send();
-  }
+  if (!['GET', 'POST', 'PUT'].includes(req.method)) return res.status(405).send();
   next();
 });
 
 app.get("/v1/user", async (req, res) => {
   try {
-    res.set("Cache-Control", "no-cache, no-store, must-revalidate");
     if (!headerCheck(req)) return res.status(401).send();
     if (payloadCheck(req)) return res.status(400).send();
     const { userId } = userQuerySchema.parse(req.query);
@@ -79,7 +77,6 @@ app.get("/v1/user", async (req, res) => {
 
 app.post("/v1/user", async (req, res) => {
   try {
-    res.set("Cache-Control", "no-cache, no-store, must-revalidate");
     if (queryCheck(req)) return res.status(400).send();
     const { first_name, last_name, username, password } = userPostSchema.parse(req.body);
     const existingUser = await prisma.users.findUnique({
@@ -109,7 +106,6 @@ app.post("/v1/user", async (req, res) => {
 
 app.put("/v1/user", async (req, res) => {
   try {
-    res.set("Cache-Control", "no-cache, no-store, must-revalidate");
     if (!headerCheck(req)) return res.status(401).send();
     const { userId } = userQuerySchema.parse(req.query);
     const { first_name, last_name, password } = userPutSchema.parse(req.body);
@@ -141,17 +137,12 @@ app.put("/v1/user", async (req, res) => {
 });
 
 app.all("/v1/product", (req, res, next) => {
-  if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
-    res.set("Cache-Control", "no-cache, no-store, must-revalidate");
-    res.set("Allow", "GET, POST, PUT, PATCH, DELETE");
-    return res.status(405).send();
-  }
+  if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return res.status(405).send();
   next();
 });
 
 app.get("/v1/product", async (req, res) => {
   try {
-    res.set("Cache-Control", "no-cache, no-store, must-revalidate");
     if (payloadCheck(req)) return res.status(400).send();
     const { productId } = productQuerySchema.parse(req.query);
     const product = await prisma.products.findUnique({
@@ -171,7 +162,6 @@ app.get("/v1/product", async (req, res) => {
 
 app.post("/v1/product", async (req, res) => {
   try {
-    res.set("Cache-Control", "no-cache, no-store, must-revalidate");
     if (!headerCheck(req)) return res.status(401).send();
     if (queryCheck(req)) return res.status(400).send();
     const { name, description, sku, manufacturer, quantity } = productPostSchema.parse(req.body);
@@ -203,7 +193,6 @@ app.post("/v1/product", async (req, res) => {
 
 app.put("/v1/product", async (req, res) => {
   try {
-    res.set("Cache-Control", "no-cache, no-store, must-revalidate");
     if (!headerCheck(req)) return res.status(401).send();
     const { productId } = productQuerySchema.parse(req.query);
     const { name, description, sku, manufacturer, quantity } = productPutSchema.parse(req.body);
@@ -240,7 +229,6 @@ app.put("/v1/product", async (req, res) => {
 
 app.patch("/v1/product", async (req, res) => {
   try {
-    res.set("Cache-Control", "no-cache, no-store, must-revalidate");
     if (!headerCheck(req)) return res.status(401).send();
     const { productId } = productQuerySchema.parse(req.query);
     const patchData = productPatchSchema.parse(req.body);
@@ -273,7 +261,6 @@ app.patch("/v1/product", async (req, res) => {
 
 app.delete("/v1/product", async (req, res) => {
   try {
-    res.set("Cache-Control", "no-cache, no-store, must-revalidate");
     if (!headerCheck(req)) return res.status(401).send();
     if (payloadCheck(req)) return res.status(400).send();
     const { productId } = productQuerySchema.parse(req.query);
