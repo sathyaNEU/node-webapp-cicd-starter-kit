@@ -214,4 +214,4 @@ def test_delete_with_invalid_product(user_payload, product_payload):
 def test_delete_product(user_payload, product_payload):
     headers = make_basic_auth(user_payload["username"], user_payload["password"])
     resp = requests.delete(f"{BASE_URL}/v1/product?productId={product_payload['id']}", headers=headers)
-    assert resp.status_code == 204+1
+    assert resp.status_code == 204
