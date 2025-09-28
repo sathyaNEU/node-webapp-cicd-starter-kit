@@ -1,4 +1,4 @@
-name: Continous Integration prototyping workflow-1
+name: ci
 
 on:
   pull_request:
@@ -8,14 +8,22 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    container: node:22-bookworm-slim
+    env:
+      db_hostname: localhost
+      db_port: 5432
+      db_username: postgres
+      db_password: postgres@123
+      entrypoint_db: postgres
+      target_db: dev_db
+      target_schema: dev_schema
+      DATABASE_URL: postgresql://postgres:postgres%40123@localhost:5432/dev_db?schema=dev_schema
     services:
           postgres:
             image: postgres:latest
             env:
-              POSTGRES_USER: postgres
-              POSTGRES_PASSWORD: postgres@123
-              POSTGRES_DB: postgres
+              POSTGRES_USER: ${{ env.db_username }}
+              POSTGRES_PASSWORD: ${{ env.db_password }}
+              POSTGRES_DB: ${{ env.entrypoint_db }}
             ports:
               - 5432:5432
             options: >-
@@ -24,13 +32,39 @@ jobs:
               --health-timeout=5s
               --health-retries=5
     steps: 
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install deps
-        run: npm install
+        run: |
+          npm install
+          pip install -r requirements.txt
       
       - name: Check Postgres health
-        run: pg_isready -h postgres -p 5432 -U postgres
+        run: pg_isready -h localhost -p 5432 -U ${{ env.db_username }}
 
+      - name: Bootstrap dev/test database
+        run: npm run bootstrap
+
+      - name: Run Node Application Server
+        run: npm run start & sleep 10
+
+      - name: Test healthcheck endpoint
+        run: curl -vvvv -X GET http://localhost:3000/healthz
+
+      - name: Run tests
+        run: pytest -v -s tests/test_a03.py
+
+      - name: Ack and exit
+        run: echo "Tests completed successfully"
+      
 
