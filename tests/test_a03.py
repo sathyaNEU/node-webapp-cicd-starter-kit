@@ -64,17 +64,17 @@ def test_user_conflict(user_payload):
     assert resp.status_code == 409 and is_all_headers_present(resp)
 
 def test_get_user_without_basic_auth(user_payload):
-    resp = requests.get(f"{BASE_URL}/v1/user?userId={user_payload['id']}")
+    resp = requests.get(f"{BASE_URL}/v1/user/{user_payload['id']}")
     assert resp.status_code == 401 and is_all_headers_present(resp)
 
 def test_get_user_with_wrong_cred(user_payload):
     headers = make_basic_auth(user_payload["username"], user_payload["password"]*2)
-    resp = requests.get(f"{BASE_URL}/v1/user?userId={user_payload['id']}", headers=headers)
+    resp = requests.get(f"{BASE_URL}/v1/user/{user_payload['id']}", headers=headers)
     assert resp.status_code == 401 and is_all_headers_present(resp) 
 
 def test_get_user_with_auth(user_payload):
     headers = make_basic_auth(user_payload["username"], user_payload["password"])
-    resp = requests.get(f"{BASE_URL}/v1/user?userId={user_payload['id']}", headers=headers)
+    resp = requests.get(f"{BASE_URL}/v1/user/{user_payload['id']}", headers=headers)
     data = resp.json()
     assert resp.status_code == 200 and is_all_headers_present(resp) and validate_response_model(data, UserResponse)
 
@@ -86,7 +86,7 @@ def test_update_user_with_wrong_cred(user_payload):
         "last_name": "Doe",
         "password": "Secret@123"
     }
-    resp = requests.put(f"{BASE_URL}/v1/user?userId={user_payload['id']}", headers=headers, json=body)
+    resp = requests.put(f"{BASE_URL}/v1/user/{user_payload['id']}", headers=headers, json=body)
     assert resp.status_code == 401 and is_all_headers_present(resp)
     
 def test_update_invalid_user(user_payload):
@@ -96,7 +96,7 @@ def test_update_invalid_user(user_payload):
         "last_name": "Doe",
         "password": "Secret@123"
     }
-    resp = requests.put(f"{BASE_URL}/v1/user?userId={user_payload['id']+1}", headers=headers, json=body)
+    resp = requests.put(f"{BASE_URL}/v1/user/{user_payload['id']+1}", headers=headers, json=body)
     assert resp.status_code == 401 and is_all_headers_present(resp)
     
 def test_update_user_with_partial_payload(user_payload):
@@ -105,7 +105,7 @@ def test_update_user_with_partial_payload(user_payload):
         "first_name": "Johnny",
         "password": "Secret@123"
     }
-    resp = requests.put(f"{BASE_URL}/v1/user?userId={user_payload['id']}", headers=headers, json=body)
+    resp = requests.put(f"{BASE_URL}/v1/user/{user_payload['id']}", headers=headers, json=body)
     assert resp.status_code == 400 and is_all_headers_present(resp)
     
 def test_update_user(user_payload):
@@ -115,7 +115,7 @@ def test_update_user(user_payload):
         "last_name": "Doe",
         "password": "Secret@123"
     }
-    resp = requests.put(f"{BASE_URL}/v1/user?userId={user_payload['id']}", headers=headers, json=body)
+    resp = requests.put(f"{BASE_URL}/v1/user/{user_payload['id']}", headers=headers, json=body)
     data = resp.json()
     if 'id' in data:
         user_payload['id'] = data['id']
@@ -132,7 +132,11 @@ def product_payload():
         "manufacturer": "ACME Corp",
         "quantity": 10
     }
-        
+
+def test_healthz():
+    resp = requests.get(f"{BASE_URL}/healthz")
+    assert resp.status_code == 200 and is_all_headers_present(resp)
+  
 def test_create_product_without_basic_auth(user_payload, product_payload):
     resp = requests.post(f"{BASE_URL}/v1/product", json=product_payload)
     assert resp.status_code == 401 and is_all_headers_present(resp)
@@ -164,12 +168,12 @@ def test_create_product_invalid_data_type(user_payload, product_payload):
     assert resp.status_code == 400 and is_all_headers_present(resp)
 
 def test_get_product(product_payload):
-    resp = requests.get(f"{BASE_URL}/v1/product?productId={product_payload['id']}")
+    resp = requests.get(f"{BASE_URL}/v1/product/{product_payload['id']}")
     data = resp.json()
     assert resp.status_code == 200 and is_all_headers_present(resp) and validate_response_model(data, ProductResponse)
     
 def test_product_not_found(product_payload):
-    resp = requests.get(f"{BASE_URL}/v1/product?productId={product_payload['id']*2}")
+    resp = requests.get(f"{BASE_URL}/v1/product/{product_payload['id']*2}")
     assert resp.status_code == 404 and is_all_headers_present(resp) 
 
 def test_put_product_with_partial_payload(user_payload, product_payload):
@@ -180,7 +184,19 @@ def test_put_product_with_partial_payload(user_payload, product_payload):
         "manufacturer": "manu-1234",
         "quantity": 20
     }
-    resp = requests.put(f"{BASE_URL}/v1/product?productId={product_payload['id']}", headers=headers, json=body)
+    resp = requests.put(f"{BASE_URL}/v1/product/{product_payload['id']}", headers=headers, json=body)
+    assert resp.status_code == 400 and is_all_headers_present(resp) 
+    
+def test_put_product_with_invalid_data_type(user_payload, product_payload):
+    headers = make_basic_auth(user_payload["username"], user_payload["password"])
+    body = {
+        "name": "Updated Product",
+        "description": 123,
+        "sku": "sku-1234",
+        "manufacturer": "manu-1234",
+        "quantity": 20
+    }
+    resp = requests.put(f"{BASE_URL}/v1/product/{product_payload['id']}", headers=headers, json=body)
     assert resp.status_code == 400 and is_all_headers_present(resp) 
     
 def test_put_product_with_wrong_cred(user_payload, product_payload):
@@ -192,7 +208,7 @@ def test_put_product_with_wrong_cred(user_payload, product_payload):
         "manufacturer": "manu-1234",
         "quantity": 20
     }
-    resp = requests.put(f"{BASE_URL}/v1/product?productId={product_payload['id']}", headers=headers, json=body)
+    resp = requests.put(f"{BASE_URL}/v1/product/{product_payload['id']}", headers=headers, json=body)
     assert resp.status_code == 401 and is_all_headers_present(resp)
     
 def test_put_product(user_payload, product_payload):
@@ -204,7 +220,7 @@ def test_put_product(user_payload, product_payload):
         "manufacturer": "manu-1234",
         "quantity": 20
     }
-    resp = requests.put(f"{BASE_URL}/v1/product?productId={product_payload['id']}", headers=headers, json=body)
+    resp = requests.put(f"{BASE_URL}/v1/product/{product_payload['id']}", headers=headers, json=body)
     data = resp.json()
     if 'id' in data:
         product_payload['id'] = data['id']
@@ -219,28 +235,43 @@ def test_put_product(user_payload, product_payload):
 def test_patch_product_with_invalid_constraints(user_payload, product_payload):
     headers = make_basic_auth(user_payload["username"], user_payload["password"])
     body = {"quantity": 300}
-    resp = requests.patch(f"{BASE_URL}/v1/product?productId={product_payload['id']}", headers=headers, json=body)
+    resp = requests.patch(f"{BASE_URL}/v1/product/{product_payload['id']}", headers=headers, json=body)
     assert resp.status_code == 400 and is_all_headers_present(resp) 
     
 def test_patch_product_with_invalid_constraints_2(user_payload, product_payload):
     headers = make_basic_auth(user_payload["username"], user_payload["password"])
     body = {"quantity": -1}
-    resp = requests.patch(f"{BASE_URL}/v1/product?productId={product_payload['id']}", headers=headers, json=body)
+    resp = requests.patch(f"{BASE_URL}/v1/product/{product_payload['id']}", headers=headers, json=body)
     assert resp.status_code == 400 and is_all_headers_present(resp) 
-    
+
+def test_patch_product_with_invalid_data_type(user_payload, product_payload):
+    headers = make_basic_auth(user_payload["username"], user_payload["password"])
+    body = {"quantity": "99"}
+    resp = requests.patch(f"{BASE_URL}/v1/product/{product_payload['id']}", headers=headers, json=body)
+    data = resp.json()
+    assert resp.status_code == 400 and is_all_headers_present(resp)
+  
 def test_patch_product(user_payload, product_payload):
     headers = make_basic_auth(user_payload["username"], user_payload["password"])
     body = {"quantity": 99}
-    resp = requests.patch(f"{BASE_URL}/v1/product?productId={product_payload['id']}", headers=headers, json=body)
+    resp = requests.patch(f"{BASE_URL}/v1/product/{product_payload['id']}", headers=headers, json=body)
     data = resp.json()
     assert resp.status_code == 200 and is_all_headers_present(resp) and validate_response_model(data, ProductResponse)
 
 def test_delete_with_invalid_product(user_payload, product_payload):
     headers = make_basic_auth(user_payload["username"], user_payload["password"])
-    resp = requests.delete(f"{BASE_URL}/v1/product?productId={product_payload['id']*2}", headers=headers)
+    resp = requests.delete(f"{BASE_URL}/v1/product/{product_payload['id']*2}", headers=headers)
     assert resp.status_code == 404 and is_all_headers_present(resp) 
 
 def test_delete_product(user_payload, product_payload):
     headers = make_basic_auth(user_payload["username"], user_payload["password"])
-    resp = requests.delete(f"{BASE_URL}/v1/product?productId={product_payload['id']}", headers=headers)
+    resp = requests.delete(f"{BASE_URL}/v1/product/{product_payload['id']}", headers=headers)
     assert resp.status_code == 204 and is_all_headers_present(resp)
+    
+def test_unsupported_endpoint():
+    resp = requests.get(f"{BASE_URL}/v1/product")
+    assert resp.status_code == 405 and is_all_headers_present(resp) 
+
+def test_unsupported_endpoint_2():
+    resp = requests.delete(f"{BASE_URL}/v1/user")
+    assert resp.status_code == 405 and is_all_headers_present(resp) 

@@ -4,11 +4,11 @@ import {z} from "zod";
 
 const textWithSpecialChars = /^[\x20-\x7E\s]*$/; // Printable ASCII + whitespace
 
-export const userQuerySchema = z.object({
+export const userParamSchema = z.object({
   userId: z.string().transform((val) => parseInt(val, 10)).pipe(z.number().int().min(0))
 }).strict();
 
-export const productQuerySchema = z.object({
+export const productParamSchema = z.object({
   productId: z.string().transform((val) => parseInt(val, 10)).pipe(z.number().int().min(0))
 }).strict();
 

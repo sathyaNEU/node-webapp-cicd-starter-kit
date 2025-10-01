@@ -2,7 +2,7 @@ import express from "express";
 import { z } from 'zod';
 import { PrismaClient } from '@prisma/client';
 import { checkConnection, insertHealthCheck } from "./utils/prisma-helper.js";
-import { headerCheck, payloadCheck, userQuerySchema, productQuerySchema,
+import { headerCheck, payloadCheck, userParamSchema, productParamSchema,
    extractCredentials, queryCheck, hashPassword, verifyPassword,  productPutSchema,
   productPatchSchema, productPostSchema, userPostSchema, userPutSchema } from "./utils/custom-helper.js";
 const app = express();
@@ -45,15 +45,15 @@ app.get("/healthz", async (req, res) => {
 });
 
 app.all("/v1/user", (req, res, next) => {
-  if (!['GET', 'POST', 'PUT'].includes(req.method)) return res.status(405).send();
+  if (!['POST', 'PUT'].includes(req.method)) return res.status(405).send();
   next();
 });
 
-app.get("/v1/user", async (req, res) => {
+app.get("/v1/user/:userId", async (req, res) => {
   try {
     if (!headerCheck(req)) return res.status(401).send();
     if (payloadCheck(req)) return res.status(400).send();
-    const { userId } = userQuerySchema.parse(req.query);
+    const { userId } = userParamSchema.parse(req.params);
     const authHeader = req.headers["authorization"];
     const [username, password] = extractCredentials(authHeader);
     const user = await prisma.users.findUnique({
@@ -104,10 +104,10 @@ app.post("/v1/user", async (req, res) => {
   }
 });
 
-app.put("/v1/user", async (req, res) => {
+app.put("/v1/user/:userId", async (req, res) => {
   try {
     if (!headerCheck(req)) return res.status(401).send();
-    const { userId } = userQuerySchema.parse(req.query);
+    const { userId } = userParamSchema.parse(req.params);
     const { first_name, last_name, password } = userPutSchema.parse(req.body);
     const [_username, _password] = extractCredentials(req.headers["authorization"]);
     const user = await prisma.users.findUnique({
@@ -137,14 +137,14 @@ app.put("/v1/user", async (req, res) => {
 });
 
 app.all("/v1/product", (req, res, next) => {
-  if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return res.status(405).send();
+  if (req.method !== 'POST') return res.status(405).send();
   next();
 });
 
-app.get("/v1/product", async (req, res) => {
+app.get("/v1/product/:productId", async (req, res) => {
   try {
     if (payloadCheck(req)) return res.status(400).send();
-    const { productId } = productQuerySchema.parse(req.query);
+    const { productId } = productParamSchema.parse(req.params);
     const product = await prisma.products.findUnique({
       where: { id: productId }
     });
@@ -191,10 +191,10 @@ app.post("/v1/product", async (req, res) => {
   }
 });
 
-app.put("/v1/product", async (req, res) => {
+app.put("/v1/product/:productId", async (req, res) => {
   try {
     if (!headerCheck(req)) return res.status(401).send();
-    const { productId } = productQuerySchema.parse(req.query);
+    const { productId } = productParamSchema.parse(req.params);
     const { name, description, sku, manufacturer, quantity } = productPutSchema.parse(req.body);
     const [username, password] = extractCredentials(req.headers["authorization"]);
     const user = await prisma.users.findUnique({
@@ -227,10 +227,10 @@ app.put("/v1/product", async (req, res) => {
   }
 });
 
-app.patch("/v1/product", async (req, res) => {
+app.patch("/v1/product/:productId", async (req, res) => {
   try {
     if (!headerCheck(req)) return res.status(401).send();
-    const { productId } = productQuerySchema.parse(req.query);
+    const { productId } = productParamSchema.parse(req.params);
     const patchData = productPatchSchema.parse(req.body);
     const [username, password] = extractCredentials(req.headers["authorization"]);
     const user = await prisma.users.findUnique({
@@ -259,11 +259,11 @@ app.patch("/v1/product", async (req, res) => {
   }
 });
 
-app.delete("/v1/product", async (req, res) => {
+app.delete("/v1/product/:productId", async (req, res) => {
   try {
     if (!headerCheck(req)) return res.status(401).send();
     if (payloadCheck(req)) return res.status(400).send();
-    const { productId } = productQuerySchema.parse(req.query);
+    const { productId } = productParamSchema.parse(req.params);
     const [username, password] = extractCredentials(req.headers["authorization"]);
     const user = await prisma.users.findUnique({
       where: { username: username.toLowerCase() }

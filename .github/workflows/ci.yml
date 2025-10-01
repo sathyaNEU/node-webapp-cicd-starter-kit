@@ -62,7 +62,7 @@ jobs:
         run: curl -vvvv -X GET http://localhost:3000/healthz
 
       - name: Run tests
-        run: pytest -v -s tests/test_a03.py
+        run: npm run test
 
       - name: Ack and exit
         run: echo "Tests completed successfully"
