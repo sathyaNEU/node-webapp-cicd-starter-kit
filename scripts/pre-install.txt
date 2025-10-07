@@ -1,0 +1,4 @@
+tar -czvf fork-webapp.tar.gz fork-webapp/
+
+scp -i <path_to_pem_file> -r <path_to_repo> <public_dns_address>:/home/ubuntu/
+# scp -i apikeys_pem_secrets/useast-1-balachandar.sa.pem -r NEU/FALL_25/NSCC/fork-webapp.tar.gz ubuntu@ec2-34-230-11-157.compute-1.amazonaws.com:/home/ubuntu/
