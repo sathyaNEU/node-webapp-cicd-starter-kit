@@ -74,7 +74,7 @@ def test_get_user_with_wrong_cred(user_payload):
 
 def test_get_user_with_auth(user_payload):
     headers = make_basic_auth(user_payload["username"], user_payload["password"])
-    resp = requests.get(f"{BASE_URL}/v1/user/{user_payload['id']}", headers=headers)
+    resp = requests.get(f"{BASE_URL}/v1/user/{user_payload['id']+1}", headers=headers)
     data = resp.json()
     assert resp.status_code == 200 and is_all_headers_present(resp) and validate_response_model(data, UserResponse)
 
