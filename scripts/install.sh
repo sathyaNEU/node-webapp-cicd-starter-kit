@@ -88,8 +88,6 @@ sudo chown appusr:csye6225 /opt/csye6225
 sudo chmod 750 /opt/csye6225
 sudo rm -rf /opt/csye6225/webapp/*
 sudo tar -xzvf webapp.tar.gz -C /opt/csye6225/webapp
-sudo mv fork-webapp /opt/csye6225/
-sudo tar -xzvf fork-webapp.tar.gz -C /opt/csye6225
 sudo mv .env /opt/csye6225/webapp/
 
 echo "access + ownership on /opt/csye6225 to appusr"

@@ -1,5 +1,13 @@
 -- CreateTable
-CREATE TABLE "dev_schema"."users" (
+CREATE TABLE "app_schema"."health_checks" (
+    "id" SERIAL NOT NULL,
+    "check_datetime" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "health_checks_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "app_schema"."users" (
     "id" SERIAL NOT NULL,
     "first_name" TEXT NOT NULL,
     "last_name" TEXT NOT NULL,
@@ -12,7 +20,7 @@ CREATE TABLE "dev_schema"."users" (
 );
 
 -- CreateTable
-CREATE TABLE "dev_schema"."products" (
+CREATE TABLE "app_schema"."products" (
     "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
     "description" TEXT NOT NULL,
@@ -27,10 +35,13 @@ CREATE TABLE "dev_schema"."products" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "users_username_key" ON "dev_schema"."users"("username");
+CREATE INDEX "health_checks_check_datetime_idx" ON "app_schema"."health_checks"("check_datetime");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "products_sku_key" ON "dev_schema"."products"("sku");
+CREATE UNIQUE INDEX "users_username_key" ON "app_schema"."users"("username");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "products_sku_key" ON "app_schema"."products"("sku");
 
 -- AddForeignKey
-ALTER TABLE "dev_schema"."products" ADD CONSTRAINT "products_owner_user_id_fkey" FOREIGN KEY ("owner_user_id") REFERENCES "dev_schema"."users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "app_schema"."products" ADD CONSTRAINT "products_owner_user_id_fkey" FOREIGN KEY ("owner_user_id") REFERENCES "app_schema"."users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

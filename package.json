@@ -5,7 +5,11 @@
   "main": "src/index.js",
   "type": "module",
   "scripts": {
-    "bootstrap": "node src/bootstrap.js && npx prisma migrate dev",
+    "bootstrap:dev": "node src/bootstrap.js && npx prisma migrate dev --name init",
+    "bootstrap:prod": "node src/bootstrap.js",
+    "prisma:generate": "npx prisma generate",
+    "prisma:migrate:deploy": "npx prisma migrate deploy",
+    "build": "npm run bootstrap:prod && npm run prisma:generate && npm run prisma:migrate:deploy",
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "test": "npx prisma migrate reset --force && pytest -v tests/test_a03.py"
