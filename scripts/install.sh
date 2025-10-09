@@ -83,16 +83,18 @@ sudo adduser --system --ingroup csye6225 --home /opt/csye6225 --shell /usr/sbin/
 
 echo "delegating access to /opt/csye6225 to appusr"
 echo "-------------------------------------------------------------------------------------------------------"
-
-sudo mkdir -p /opt/csye6225
+sudo mkdir -p /opt/csye6225/webapp
 sudo chown appusr:csye6225 /opt/csye6225
 sudo chmod 750 /opt/csye6225
-
-sudo rm -rf /opt/csye6225/fork-webapp
-mkdir -p fork-webapp
+sudo rm -rf /opt/csye6225/webapp/*
+sudo tar -xzvf webapp.tar.gz -C /opt/csye6225/webapp
 sudo mv fork-webapp /opt/csye6225/
 sudo tar -xzvf fork-webapp.tar.gz -C /opt/csye6225
-sudo chown -R appusr:csye6225 /opt/csye6225/fork-webapp
-sudo chmod -R 750 /opt/csye6225/fork-webapp
-sudo chmod 500 /opt/csye6225/fork-webapp/.env
+sudo mv .env /opt/csye6225/webapp/
+
+echo "access + ownership on /opt/csye6225 to appusr"
+sudo chown -R appusr:csye6225 /opt/csye6225/webapp
+sudo chmod -R 750 /opt/csye6225/webapp
+sudo chmod 500 /opt/csye6225/webapp/.env
+
 echo "steps completed successfully"
