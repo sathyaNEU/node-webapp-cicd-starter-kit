@@ -17,7 +17,7 @@ async function createDatabaseIfNotExists() {
 
 const dbExists = await client.query(
   `SELECT 1 FROM pg_database WHERE datname = $1;`,
-  [process.env.TARGET_DB]
+  [process.env.target_db]
 );
 
 
