@@ -4,7 +4,7 @@ echo "Updating system packages ..."
 echo "-------------------------------------------------------------------------------------------------------"
 sudo apt-get update && sudo apt-get upgrade -y
 sudo apt install -y postgresql-client
-sudo apt install nodejs npm
+sudo apt install -y nodejs npm
 echo "Installing Docker ..."
 echo "-------------------------------------------------------------------------------------------------------"
 
@@ -94,5 +94,7 @@ echo "access + ownership on /opt/csye6225 to appusr"
 sudo chown -R appusr:csye6225 /opt/csye6225/webapp
 sudo chmod -R 750 /opt/csye6225/webapp
 sudo chmod 500 /opt/csye6225/webapp/.env
+
+sudo -u appusr bash -c "cd /opt/csye6225/webapp && npm run build"
 
 echo "steps completed successfully"
