@@ -26,37 +26,13 @@ This project provides a comprehensive Node.js/Express server with user managemen
 	npm install
 	```
 
-3. **Configure Prisma**
-	- Edit `prisma/schema.prisma` to match your database connection.
-	- (Optional) Initialize Prisma if not already done:
-	  ```sh
-	  npx prisma init --datasource-provider postgresql
-	  ```
-
-4. **Bootstrap the database (if needed)**
+3. **Bootstrap database and generate prisma client**
 	```sh
-	# Option 1: Directly
-	node src/bootstrap.js
-	# Option 2: Using npm script
-	npm run bootstrap
+	npm run build:dev
 	```
 
-5. **Run database migrations**
+4. **Start the server**
 	```sh
-    # This executes the DDL if a script already exists in the migrations folder.
-	npx prisma migrate dev --name init
-	```
-	
-	```sh
-    # For production release, run.
-	npx prisma migrate deploy
-	```
-
-6. **Start the server**
-	```sh
-	# Option 1: Directly
-	node src/index.js
-	# Option 2: Using npm script
 	npm run start
 	```
 ## Test
