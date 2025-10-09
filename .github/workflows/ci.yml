@@ -14,9 +14,9 @@ jobs:
       db_username: postgres
       db_password: postgres@123
       entrypoint_db: postgres
-      target_db: dev_db
-      target_schema: dev_schema
-      DATABASE_URL: postgresql://postgres:postgres%40123@localhost:5432/dev_db?schema=dev_schema
+      target_db: test_db
+      target_schema: app_schema
+      DATABASE_URL: postgresql://postgres:postgres%40123@localhost:5432/test_db?schema=dev_schema
     services:
           postgres:
             image: postgres:latest
