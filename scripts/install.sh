@@ -4,7 +4,7 @@ echo "Updating system packages ..."
 echo "-------------------------------------------------------------------------------------------------------"
 sudo apt-get update && sudo apt-get upgrade -y
 sudo apt install -y postgresql-client
-sudo apt install nodejs npm
+sudo apt install -y nodejs npm
 echo "Installing Docker ..."
 echo "-------------------------------------------------------------------------------------------------------"
 
