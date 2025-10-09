@@ -1,2 +1,2 @@
-sudo -u appusr bash -c "cd /opt/csye6225/fork-webapp && npx prisma migrate dev"
-sudo -u appusr bash -c "cd /opt/csye6225/fork-webapp && nohup npm run start > app.log 2>&1 &"
+sudo -u appusr bash -c "cd /opt/csye6225/webapp && nohup npm run start > app.log 2>&1 &"
+sudo -u appusr bash -c "cat /opt/csye6225/webapp/app.log"

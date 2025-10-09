@@ -1,5 +1,5 @@
 tar -czvf webapp.tar.gz -C fork-webapp .
 
-scp -i <path_to_pem_file> -r <path_to_repo> <public_dns_address>:/home/ubuntu/
-# scp -i /d/apikeys_pem_secrets/useast-1-balachandar.sa.pem -r .env ubuntu@ec2-18-209-12-76.compute-1.amazonaws.com:/home/ubuntu/
-# scp -i /d/apikeys_pem_secrets/useast-1-balachandar.sa.pem -r webapp.tar.gz ubuntu@ec2-18-209-12-76.compute-1.amazonaws.com:/home/ubuntu/
+#scp -i <path_to_pem_file> -r <path_to_repo> <public_dns_address>:/home/ubuntu/
+scp -i /d/apikeys_pem_secrets/useast-1-balachandar.sa.pem -r .env ubuntu@ec2-54-242-46-178.compute-1.amazonaws.com:/home/ubuntu/
+scp -i /d/apikeys_pem_secrets/useast-1-balachandar.sa.pem -r webapp.tar.gz ubuntu@ec2-54-242-46-178.compute-1.amazonaws.com:/home/ubuntu/
