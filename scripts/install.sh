@@ -95,4 +95,6 @@ sudo chown -R appusr:csye6225 /opt/csye6225/webapp
 sudo chmod -R 750 /opt/csye6225/webapp
 sudo chmod 500 /opt/csye6225/webapp/.env
 
+sudo -u appusr bash -c "cd /opt/csye6225/webapp && npm run build"
+
 echo "steps completed successfully"
