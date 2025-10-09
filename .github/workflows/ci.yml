@@ -53,7 +53,7 @@ jobs:
         run: pg_isready -h localhost -p 5432 -U ${{ env.db_username }}
 
       - name: Bootstrap dev/test database
-        run: npm run bootstrap
+        run: npm run build
 
       - name: Run Node Application Server
         run: npm run start & sleep 10
