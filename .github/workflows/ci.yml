@@ -14,9 +14,9 @@ jobs:
       db_username: postgres
       db_password: postgres@123
       entrypoint_db: postgres
-      target_db: dev_db
-      target_schema: dev_schema
-      DATABASE_URL: postgresql://postgres:postgres%40123@localhost:5432/dev_db?schema=dev_schema
+      target_db: test_db
+      target_schema: app_schema
+      DATABASE_URL: postgresql://postgres:postgres%40123@localhost:5432/test_db?schema=app_schema
     services:
           postgres:
             image: postgres:latest
@@ -53,7 +53,7 @@ jobs:
         run: pg_isready -h localhost -p 5432 -U ${{ env.db_username }}
 
       - name: Bootstrap dev/test database
-        run: npm run bootstrap
+        run: npm run build:dev
 
       - name: Run Node Application Server
         run: npm run start & sleep 10
