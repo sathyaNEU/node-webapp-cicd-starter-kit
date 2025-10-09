@@ -16,7 +16,7 @@ jobs:
       entrypoint_db: postgres
       target_db: test_db
       target_schema: app_schema
-      DATABASE_URL: postgresql://postgres:postgres%40123@localhost:5432/test_db?schema=dev_schema
+      DATABASE_URL: postgresql://postgres:postgres%40123@localhost:5432/test_db?schema=app_schema
     services:
           postgres:
             image: postgres:latest
