@@ -436,3 +436,5 @@ The API returns appropriate HTTP status codes:
 - `405` - Method not allowed
 - `409` - Conflict (duplicate resource)
 - `503` - Service unavailable (database issues)
+
+## Packer validation
