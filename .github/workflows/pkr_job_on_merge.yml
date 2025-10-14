@@ -3,7 +3,7 @@ name: pkr validation job
 on:
   pull_request:
     branches:
-      - prototype
+      - main
 
 jobs:
   packer-validate:
