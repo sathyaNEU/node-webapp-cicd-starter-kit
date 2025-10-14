@@ -19,6 +19,9 @@ jobs:
         with:
           version: '1.9.4'
 
+      - name: list files
+        run: ls -al
+
       - name: Compress webapp
         run: |
           cd webapp
