@@ -22,7 +22,7 @@ build {
   ]
 
   provisioner "file" {
-    source      = "./webapp.tar.gz"  # Use a relative path from the current directory
+    source      = "./webapp.tar.gz" # Use a relative path from the current directory
     destination = "/home/ubuntu/webapp.tar.gz"
   }
 }
