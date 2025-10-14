@@ -26,14 +26,12 @@ jobs:
         run: ls -al scripts/
 
       - name: Packer Init
-        run: packer init webapp.pkr.hcl
-        working-directory: scripts
+        run: packer init scripts/webapp.pkr.hcl
 
       - name: Packer Fmt
-        run: packer fmt -check webapp.pkr.hcl
-        working-directory: scripts
+        run: packer fmt -check scripts/webapp.pkr.hcl
 
       - name: Packer Validate
-        run: packer validate webapp.pkr.hcl
-        working-directory: scripts
+        run: packer validate scripts/webapp.pkr.hcl
+
 
