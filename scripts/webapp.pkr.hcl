@@ -22,7 +22,7 @@ build {
   ]
 
   provisioner "file" {
-    source      = "./scripts/webapp.tar.gz" 
+    source      = "./scripts/webapp.tar.gz"
     destination = "/home/ubuntu/webapp.tar.gz"
   }
 }
