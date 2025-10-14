@@ -22,7 +22,7 @@ jobs:
         run: cd scripts
 
       - name: Packer Init
-        run: packer init .
+        run: packer init webapp.pkr.hcl
 
       - name: Packer Fmt
         run: packer fmt -check .
