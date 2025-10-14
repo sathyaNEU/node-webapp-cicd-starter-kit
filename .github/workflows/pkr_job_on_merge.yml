@@ -1,0 +1,31 @@
+name: pkr validation job
+
+on:
+  pull_request:
+    branches:
+      - prototype
+
+jobs:
+  packer-validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Install Packer
+        uses: hashicorp/setup-packer@v2
+        with:
+          version: '1.9.4'
+
+      - name: Change directory to scripts
+        run: cd scripts
+
+      - name: Packer Init
+        run: packer init .
+
+      - name: Packer Fmt
+        run: packer fmt -check .
+
+      - name: Packer Validate
+        run: packer validate .
