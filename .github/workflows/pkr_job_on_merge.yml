@@ -3,7 +3,7 @@ name: pkr validation job
 on:
   pull_request:
     branches:
-      - prototype
+      - main
 
 jobs:
   packer-validate:
@@ -18,14 +18,15 @@ jobs:
         with:
           version: '1.9.4'
 
-      - name: Change directory to scripts
-        run: cd scripts
-
       - name: Packer Init
-        run: packer init .
+        run: packer init webapp.pkr.hcl
+        working-directory: scripts
 
       - name: Packer Fmt
-        run: packer fmt -check .
+        run: packer fmt -check webapp.pkr.hcl
+        working-directory: scripts
 
       - name: Packer Validate
-        run: packer validate .
+        run: packer validate webapp.pkr.hcl
+        working-directory: scripts
+
