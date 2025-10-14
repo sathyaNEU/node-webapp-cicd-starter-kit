@@ -1,0 +1,51 @@
+name: Build AMI with Packer
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  run-test:
+    uses: ./.github/workflows/ci.yml  
+
+  packer-build:
+    runs-on: ubuntu-latest
+    needs: run-test  # Make sure tests pass before building
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Compress webapp
+        run: |
+          # Navigate to the webapp directory (adjust path as needed)
+          cd webapp
+          # Create tar.gz archive in the scripts directory
+          tar -czf ../scripts/webapp.tar.gz .
+          
+      - name: Verify file exists
+        run: ls -la scripts/
+      
+      - name: secret usage
+        run: echo "${{secrets.DUMMY}}"
+
+      # - name: Configure AWS credentials
+      #   uses: aws-actions/configure-aws-credentials@v4
+      #   with:
+      #     aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      #     aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      #     aws-region: us-east-1
+        
+      - name: Install Packer
+        uses: hashicorp/setup-packer@v2
+        with:
+          version: '1.9.4'
+
+      - name: Packer Init
+        run: packer init webapp.pkr.hcl
+        working-directory: scripts
+
+      # - name: Packer build
+      #   run: packer build webapp.pkr.hcl
+      #   working-directory: scripts

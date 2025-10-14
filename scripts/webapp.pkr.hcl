@@ -21,14 +21,9 @@ build {
     "source.amazon-ebs.ubuntu"
   ]
 
-  # provisioner "file" {
-  #   source      = "../../.env"
-  #   destination = "/home/ubuntu/.env"
-  # }
-
-  # provisioner "file" {
-  #   source      = "../../webapp.tar.gz"
-  #   destination = "/home/ubuntu/webapp.tar.gz"
-  # }
+  provisioner "file" {
+    source      = "../../webapp.tar.gz"
+    destination = "/home/ubuntu/webapp.tar.gz"
+  }
 
 }
