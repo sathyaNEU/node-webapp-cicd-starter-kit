@@ -19,6 +19,11 @@ jobs:
         with:
           version: '1.9.4'
 
+      - name: Compress webapp
+        run: |
+          cd webapp
+          tar -czf ../scripts/webapp.tar.gz .
+
       - name: Packer Init
         run: packer init webapp.pkr.hcl
         working-directory: scripts

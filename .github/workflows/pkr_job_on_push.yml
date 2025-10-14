@@ -20,9 +20,7 @@ jobs:
 
       - name: Compress webapp
         run: |
-          # Navigate to the webapp directory (adjust path as needed)
           cd webapp
-          # Create tar.gz archive in the scripts directory
           tar -czf ../scripts/webapp.tar.gz .
           
       - name: Verify file exists
