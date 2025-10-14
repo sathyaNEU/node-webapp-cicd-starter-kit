@@ -3,6 +3,7 @@ name: Build AMI with Packer
 on:
   push:
     branches:
+      - prototyping
       - main
 
 jobs:
@@ -11,8 +12,8 @@ jobs:
 
   packer-build:
     runs-on: ubuntu-latest
-    needs: run-test  # Make sure tests pass before building
-
+    needs: run-test 
+    environment: dev
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
