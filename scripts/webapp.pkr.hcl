@@ -7,6 +7,14 @@ packer {
   }
 }
 
+variable "DB_HOSTNAME" {}
+variable "DB_PORT" {}
+variable "DB_USERNAME" {}
+variable "DB_PASSWORD" {}
+variable "NEW_DB_USER" {}
+variable "NEW_DB_PASSWORD" {}
+variable "TARGET_DB" {}
+
 source "amazon-ebs" "ubuntu" {
   ami_name      = "webapp-{{timestamp}}"
   instance_type = "t2.micro"
@@ -44,13 +52,13 @@ build {
   provisioner "shell" {
     script = "install.sh"
     environment_vars = [
-      "DB_HOSTNAME={{ env `DB_HOSTNAME` }}",
-      "DB_PORT={{ env `DB_PORT` }}",
-      "DB_USERNAME={{ env `DB_USERNAME` }}",
-      "DB_PASSWORD={{ env `DB_PASSWORD` }}",
-      "NEW_DB_USER={{ env `NEW_DB_USER` }}",
-      "NEW_DB_PASSWORD={{ env `NEW_DB_PASSWORD` }}",
-      "NEW_DB={{ env `NEW_DB` }}"
+      "DB_HOSTNAME=${var.DB_HOSTNAME}",
+      "DB_PORT=${var.DB_PORT}",
+      "DB_USERNAME=${var.DB_USERNAME}",
+      "DB_PASSWORD=${var.DB_PASSWORD}",
+      "NEW_DB_USER=${var.NEW_DB_USER}",
+      "NEW_DB_PASSWORD=${var.NEW_DB_PASSWORD}",
+      "TARGET_DB=${var.TARGET_DB}"
     ]
   }
 
