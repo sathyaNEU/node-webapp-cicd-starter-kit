@@ -16,12 +16,6 @@ jobs:
     needs: run-test 
     environment: dev
     steps:
-      - name: Setup Node
-        uses: actions/setup-node@v4
-
-      - name: Install deps
-        run: npm install
-
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -31,6 +25,12 @@ jobs:
 
       - name: Checkout code
         uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+
+      - name: Install deps
+        run: npm install
 
       - name: Create .env from secrets
         run: |
