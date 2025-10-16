@@ -9,7 +9,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      DB_HOSTNAME: ${{ secret.DB_HOSTNAME }}
+      DB_HOSTNAME: ${{ secrets.DB_HOSTNAME }}
       DB_PORT: ${{ vars.DB_PORT }}
       DB_USERNAME: ${{ secrets.DB_USERNAME }}
       DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
