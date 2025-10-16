@@ -22,12 +22,6 @@ jobs:
         run: |
           cd webapp
           tar -czf ../scripts/webapp.tar.gz .
-          
-      - name: Verify file exists
-        run: ls -la scripts/
-      
-      - name: secret usage
-        run: echo "${{secrets.DUMMY}}"
 
       # - name: Configure AWS credentials
       #   uses: aws-actions/configure-aws-credentials@v4

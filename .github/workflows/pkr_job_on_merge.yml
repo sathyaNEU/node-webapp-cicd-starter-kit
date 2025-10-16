@@ -22,8 +22,8 @@ jobs:
       - name: Compress webapp
         run: tar -czf scripts/webapp.tar.gz .
 
-      - name: list files
-        run: ls -al scripts/
+      - name: secret usage
+        run: echo "${{secrets.DUMMY}}"
 
       - name: Packer Init
         run: packer init scripts/webapp.pkr.hcl
