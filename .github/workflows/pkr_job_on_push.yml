@@ -16,6 +16,14 @@ jobs:
     needs: run-test 
     environment: dev
     steps:
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
       - name: Checkout code
         uses: actions/checkout@v5
 
@@ -34,16 +42,7 @@ jobs:
           EOF
 
       - name: Compress webapp
-        run: |
-          cd webapp
-          tar -czf ../scripts/webapp.tar.gz .
-
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ vars.AWS_REGION }}
+        run: tar -czf scripts/webapp.tar.gz .
         
       - name: Install Packer
         uses: hashicorp/setup-packer@v2
