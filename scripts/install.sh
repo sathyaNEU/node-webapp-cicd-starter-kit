@@ -12,13 +12,13 @@ curl -s https://data-for-all.s3.us-east-1.amazonaws.com/install-docker-for-ubunt
 
 sudo docker pull postgres
 
-PGHOST="localhost"
-PGPORT="5432"
-PGUSER="postgres"
-PGPASSWORD="postgres@123"
-NEW_USER="csye6225"
-NEW_PASSWORD="postgres@123"
-NEW_DB="csye6225_db"
+PGHOST="$DB_HOSTNAME"
+PGPORT="$DB_PORT"
+PGUSER="$DB_USERNAME"
+PGPASSWORD="$DB_PASSWORD"
+NEW_USER="$NEW_DB_USER"
+NEW_PASSWORD="$NEW_DB_PASSWORD"
+NEW_DB="$TARGET_DB"
 
 echo "Stopping and removing any existing postgres_instance container, recreating ..."
 echo "-------------------------------------------------------------------------------------------------------"

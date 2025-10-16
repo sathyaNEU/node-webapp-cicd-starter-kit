@@ -5,28 +5,28 @@ dotenv.config();
 async function createDatabaseIfNotExists() {
 
   const client = new pg.Client({
-    host: process.env.db_hostname,
-    port: process.env.db_port,
-    user: process.env.db_username,
-    password: process.env.db_password,
-    database: process.env.entrypoint_db
+    host: process.env.DB_HOSTNAME,
+    port: process.env.DB_PORT,
+    user: process.env.DB_USERNAME,
+    password: process.env.DB_PASSWORD,
+    database: process.env.ENTRYPOINT_DB
   });
 
   await client.connect();
 
 const dbExists = await client.query(
   `SELECT 1 FROM pg_database WHERE datname = $1;`,
-  [process.env.target_db]
+  [process.env.TARGET_DB]
 );
 
 
   if (dbExists.rows.length === 0) {
     await client.query(`
-      CREATE DATABASE ${process.env.target_db}
+      CREATE DATABASE ${process.env.TARGET_DB}
       `);
-    console.log(`Database ${process.env.target_db} created`);
+    console.log(`Database ${process.env.TARGET_DB} created`);
   } else {
-    console.log(`Database ${process.env.target_db} already exists`);
+    console.log(`Database ${process.env.TARGET_DB} already exists`);
   }
 
   await client.end();
@@ -34,11 +34,11 @@ const dbExists = await client.query(
 
 async function createSchemaIfNotExists() {
   const client = new pg.Client({
-    host: process.env.db_hostname,
-    port: process.env.db_port,
-    user: process.env.db_username,
-    password: process.env.db_password,
-    database: process.env.target_db
+    host: process.env.DB_HOSTNAME,
+    port: process.env.DB_PORT,
+    user: process.env.DB_USERNAME,
+    password: process.env.DB_PASSWORD,
+    database: process.env.TARGET_DB
   });
 
   await client.connect();

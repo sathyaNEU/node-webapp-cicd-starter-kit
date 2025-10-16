@@ -20,11 +20,22 @@ jobs:
         with:
           version: '1.9.4'
 
+      - name: Create .env from secrets
+        run: |
+          cat <<EOF > .env
+          DB_HOSTNAME=${{ secret.DB_HOSTNAME }}
+          DB_PORT=${{ vars.DB_PORT }}
+          DB_USERNAME=${{ secrets.DB_USERNAME }}
+          DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+          ENTRYPOINT_DB=${{ vars.ENTRYPOINT_DB }}
+          TARGET_DB=${{ secrets.TARGET_DB }}
+          TARGET_SCHEMA=${{ secrets.TARGET_SCHEMA }}
+          DATABASE_URL=${{ secrets.DATABASE_URL }}
+          PORT=${{ vars.PORT }}
+          EOF
+
       - name: Compress webapp
         run: tar -czf scripts/webapp.tar.gz .
-
-      - name: secret usage
-        run: echo "${{secrets.DUMMY}}"
 
       - name: Packer Init
         working-directory: scripts
