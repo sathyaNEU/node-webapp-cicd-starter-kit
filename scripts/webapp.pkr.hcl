@@ -13,7 +13,7 @@ variable "DB_USERNAME" { default = "dummy-user" }
 variable "DB_PASSWORD" { default = "dummy-pass" }
 variable "NEW_DB_USER" { default = "dummy-newuser" }
 variable "NEW_DB_PASSWORD" { default = "dummy-newpass" }
-variable "TARGET_DB" { default = "dummy-db" }
+variable "NEW_DB" { default = "dummy-db" }
 
 
 source "amazon-ebs" "ubuntu" {
@@ -59,7 +59,7 @@ build {
       "DB_PASSWORD=${var.DB_PASSWORD}",
       "NEW_DB_USER=${var.NEW_DB_USER}",
       "NEW_DB_PASSWORD=${var.NEW_DB_PASSWORD}",
-      "TARGET_DB=${var.TARGET_DB}"
+      "NEW_DB=${var.NEW_DB}"
     ]
   }
 

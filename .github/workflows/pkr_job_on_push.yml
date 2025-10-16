@@ -63,6 +63,6 @@ jobs:
             -var "DB_PASSWORD=${{ secrets.DB_PASSWORD }}" \
             -var "NEW_DB_USER=${{ secrets.NEW_DB_USER }}" \
             -var "NEW_DB_PASSWORD=${{ secrets.NEW_DB_PASSWORD }}" \
-            -var "TARGET_DB=${{ secrets.TARGET_DB }}" \
+            -var "NEW_DB=${{ secrets.TARGET_DB }}" \
             webapp.pkr.hcl
 
