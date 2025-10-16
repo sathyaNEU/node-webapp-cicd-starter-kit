@@ -9,6 +9,7 @@ on:
 jobs:
   packer-validate:
     runs-on: ubuntu-latest
+    environment: dev
 
     steps:
       - name: Checkout code
