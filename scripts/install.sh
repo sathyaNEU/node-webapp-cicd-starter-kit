@@ -3,69 +3,45 @@ set -e
 echo "Updating system packages ..."
 echo "-------------------------------------------------------------------------------------------------------"
 sudo apt-get update && sudo apt-get upgrade -y
-sudo apt install -y postgresql-client
-sudo apt install -y nodejs npm
-echo "Installing Docker ..."
+
+echo "Installing Application Packages..."
+echo "-------------------------------------------------------------------------------------------------------"
+sudo apt-get install -y postgresql postgresql-contrib postgresql-client nodejs npm
+
+# Start Postgres
+sudo systemctl enable postgresql
+sudo systemctl start postgresql
+
+# Create the new user with appropriate permissions
+echo "Creating database user with appropriate permissions..."
 echo "-------------------------------------------------------------------------------------------------------"
 
-curl -s https://data-for-all.s3.us-east-1.amazonaws.com/install-docker-for-ubuntu.sh | bash
+sudo -u postgres psql <<EOF
+-- Create the user if it doesn't exist
+DO \$\$
+BEGIN
+   IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = '${NEW_DB_USER}') THEN
+      CREATE ROLE ${NEW_DB_USER} WITH LOGIN PASSWORD '${NEW_DB_PASSWORD}';
+   END IF;
+END
+\$\$;
 
-sudo docker pull postgres
+-- Grant connection to postgres database (ENTRYPOINT_DB)
+GRANT CONNECT ON DATABASE ${ENTRYPOINT_DB} TO ${NEW_DB_USER};
 
-PGHOST="$DB_HOSTNAME"
-PGPORT="$DB_PORT"
-PGUSER="$DB_USERNAME"
-PGPASSWORD="$DB_PASSWORD"
-NEW_DB_USER="$NEW_DB_USER"
-NEW_DB_PASSWORD="$NEW_DB_PASSWORD"
-NEW_DB="$TARGET_DB"
-echo "============================================"
-echo "$PGHOST $PGPORT $PGUSER $NEW_DB_USER $NEW_DB"
-echo "Stopping and removing any existing postgres_instance container, recreating ..."
-echo "-------------------------------------------------------------------------------------------------------"
-sudo docker rm -f postgres_instance 2>/dev/null || true
+-- Grant ability to create databases
+ALTER ROLE ${NEW_DB_USER} WITH CREATEDB;
 
-sudo docker run -d \
-  --name postgres_instance \
-  -e POSTGRES_USER="$PGUSER" \
-  -e POSTGRES_PASSWORD="$PGPASSWORD" \
-  -p "$PGPORT":"$PGPORT" \
-  postgres
+-- Connect to the postgres database to set schema permissions
+\c ${ENTRYPOINT_DB};
 
-sleep 5
-echo "Creating user $NEW_DB_USER if not exists"
-echo "-------------------------------------------------------------------------------------------------------"
+-- Grant usage on schema public in the postgres database
+GRANT USAGE ON SCHEMA public TO ${NEW_DB_USER};
 
-PGPASSWORD="$PGPASSWORD" psql -h $PGHOST -p $PGPORT -U $PGUSER -c "
-	DO \$\$
-	BEGIN
-	  IF NOT EXISTS (
-		SELECT FROM pg_catalog.pg_roles WHERE rolname = '$NEW_DB_USER'
-	  ) THEN
-		CREATE ROLE $NEW_DB_USER LOGIN PASSWORD '$NEW_DB_PASSWORD';
-		RAISE NOTICE 'User $NEW_DB_USER created';
-	  ELSE
-		RAISE NOTICE 'User $NEW_DB_USER already exists';
-	  END IF;
-	END
-	\$\$;"
-
-DB_EXISTS=$(PGPASSWORD="$PGPASSWORD" psql -h $PGHOST -p $PGPORT -U $PGUSER -t -c "SELECT COUNT(*) FROM pg_database WHERE datname = '$NEW_DB'" | xargs)
-
-echo "checking if database $NEW_DB exists"
-echo "-------------------------------------------------------------------------------------------------------"
-
-if [ "$DB_EXISTS" = "0" ]; then
-  PGPASSWORD="$PGPASSWORD" psql -h $PGHOST -p $PGPORT -U $PGUSER -c "CREATE DATABASE $NEW_DB OWNER $NEW_DB_USER;"
-  echo "Database $NEW_DB created"
-else
-  echo "Database $NEW_DB already exists"
-fi
-
-echo "granting privs to $NEW_DB_USER on $NEW_DB"
-echo "-------------------------------------------------------------------------------------------------------"
-
-PGPASSWORD="$PGPASSWORD" psql -h $PGHOST -p $PGPORT -U $PGUSER -c "GRANT ALL PRIVILEGES ON DATABASE $NEW_DB TO $NEW_DB_USER;"
+-- Grant select permission on catalog tables to allow checking if databases exist
+GRANT SELECT ON pg_database TO ${NEW_DB_USER};
+GRANT SELECT ON pg_namespace TO ${NEW_DB_USER};
+EOF
 
 echo "group and user creation"
 echo "-------------------------------------------------------------------------------------------------------"
