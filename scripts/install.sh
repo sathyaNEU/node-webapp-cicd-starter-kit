@@ -97,4 +97,12 @@ sudo chmod 500 /opt/csye6225/webapp/.env
 
 sudo -u appusr bash -c "cd /opt/csye6225/webapp && npm run build"
 
+# Kill any running node processes
+if pgrep node > /dev/null; then
+  sudo pkill -9 node || true
+  echo "Existing Node.js processes killed."
+else
+  echo "No running Node.js processes found."
+fi
+
 echo "steps completed successfully"
