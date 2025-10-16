@@ -3,69 +3,40 @@ set -e
 echo "Updating system packages ..."
 echo "-------------------------------------------------------------------------------------------------------"
 sudo apt-get update && sudo apt-get upgrade -y
-sudo apt install -y postgresql-client
-sudo apt install -y nodejs npm
-echo "Installing Docker ..."
-echo "-------------------------------------------------------------------------------------------------------"
 
-curl -s https://data-for-all.s3.us-east-1.amazonaws.com/install-docker-for-ubuntu.sh | bash
-
-sudo docker pull postgres
-
-PGHOST="$DB_HOSTNAME"
-PGPORT="$DB_PORT"
-PGUSER="$DB_USERNAME"
-PGPASSWORD="$DB_PASSWORD"
 NEW_DB_USER="$NEW_DB_USER"
 NEW_DB_PASSWORD="$NEW_DB_PASSWORD"
 NEW_DB="$NEW_DB"
-echo "==========================================="
-echo "$PGHOST $PGPORT $PGUSER $NEW_DB_USER $NEW_DB"
-echo "Stopping and removing any existing postgres_instance container, recreating ..."
+
+echo "Installing PostgreSQL natively..."
 echo "-------------------------------------------------------------------------------------------------------"
-sudo docker rm -f postgres_instance 2>/dev/null || true
+sudo apt-get install -y postgresql postgresql-contrib postgresql-client nodejs npm
 
-sudo docker run -d \
-  --name postgres_instance \
-  -e POSTGRES_USER="$PGUSER" \
-  -e POSTGRES_PASSWORD="$PGPASSWORD" \
-  -p "$PGPORT":"$PGPORT" \
-  postgres
+# Start Postgres
+sudo systemctl enable postgresql
+sudo systemctl start postgresql
 
-sleep 5
-echo "Creating user $NEW_DB_USER if not exists"
-echo "-------------------------------------------------------------------------------------------------------"
+# Create users and databases
+sudo -u postgres psql <<EOF
+DO \$\$
+BEGIN
+   IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = '${NEW_DB_USER}') THEN
+      CREATE ROLE ${NEW_DB_USER} LOGIN PASSWORD '${NEW_DB_PASSWORD}';
+   END IF;
+END
+\$\$;
+EOF
 
-PGPASSWORD="$PGPASSWORD" psql -h $PGHOST -p $PGPORT -U $PGUSER -c "
-	DO \$\$
-	BEGIN
-	  IF NOT EXISTS (
-		SELECT FROM pg_catalog.pg_roles WHERE rolname = '$NEW_DB_USER'
-	  ) THEN
-		CREATE ROLE $NEW_DB_USER LOGIN PASSWORD '$NEW_DB_PASSWORD';
-		RAISE NOTICE 'User $NEW_DB_USER created';
-	  ELSE
-		RAISE NOTICE 'User $NEW_DB_USER already exists';
-	  END IF;
-	END
-	\$\$;"
-
-DB_EXISTS=$(PGPASSWORD="$PGPASSWORD" psql -h $PGHOST -p $PGPORT -U $PGUSER -t -c "SELECT COUNT(*) FROM pg_database WHERE datname = '$NEW_DB'" | xargs)
-
-echo "checking if database $NEW_DB exists"
-echo "-------------------------------------------------------------------------------------------------------"
+DB_EXISTS=$(sudo -u postgres psql -tAc "SELECT COUNT(*) FROM pg_database WHERE datname = '${NEW_DB}'")
 
 if [ "$DB_EXISTS" = "0" ]; then
-  PGPASSWORD="$PGPASSWORD" psql -h $PGHOST -p $PGPORT -U $PGUSER -c "CREATE DATABASE $NEW_DB OWNER $NEW_DB_USER;"
-  echo "Database $NEW_DB created"
+  sudo -u postgres createdb -O ${NEW_DB_USER} ${NEW_DB}
+  echo "Database ${NEW_DB} created"
 else
-  echo "Database $NEW_DB already exists"
+  echo "Database ${NEW_DB} already exists"
 fi
 
-echo "granting privs to $NEW_DB_USER on $NEW_DB"
-echo "-------------------------------------------------------------------------------------------------------"
-
-PGPASSWORD="$PGPASSWORD" psql -h $PGHOST -p $PGPORT -U $PGUSER -c "GRANT ALL PRIVILEGES ON DATABASE $NEW_DB TO $NEW_DB_USER;"
+sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE ${NEW_DB} TO ${NEW_DB_USER};"
 
 echo "group and user creation"
 echo "-------------------------------------------------------------------------------------------------------"
