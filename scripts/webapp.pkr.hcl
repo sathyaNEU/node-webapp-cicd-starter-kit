@@ -27,7 +27,7 @@ build {
   ]
 
   provisioner "file" {
-    source      = "./webapp.tar.gz"
+    source      = "../webapp.tar.gz"
     destination = "/home/ubuntu/webapp.tar.gz"
   }
 
@@ -37,12 +37,12 @@ build {
   }
 
   provisioner "file" {
-    source      = "./app.service"
+    source      = "../app.service"
     destination = "/home/ubuntu/app.service"
   }
 
   provisioner "shell" {
-    script = "./install.sh"
+    script = "../install.sh"
   }
 
   provisioner "shell" {
