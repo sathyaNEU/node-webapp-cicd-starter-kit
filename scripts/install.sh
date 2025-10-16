@@ -19,7 +19,8 @@ PGPASSWORD="$DB_PASSWORD"
 NEW_DB_USER="$NEW_DB_USER"
 NEW_DB_PASSWORD="$NEW_DB_PASSWORD"
 NEW_DB="$TARGET_DB"
-
+echo "============================================"
+echo "$PGHOST $PGPORT $PGUSER $NEW_DB_USER $NEW_DB"
 echo "Stopping and removing any existing postgres_instance container, recreating ..."
 echo "-------------------------------------------------------------------------------------------------------"
 sudo docker rm -f postgres_instance 2>/dev/null || true
