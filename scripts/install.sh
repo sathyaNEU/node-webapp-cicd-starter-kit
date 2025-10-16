@@ -4,11 +4,7 @@ echo "Updating system packages ..."
 echo "-------------------------------------------------------------------------------------------------------"
 sudo apt-get update && sudo apt-get upgrade -y
 
-NEW_DB_USER="$NEW_DB_USER"
-NEW_DB_PASSWORD="$NEW_DB_PASSWORD"
-NEW_DB="$NEW_DB"
-
-echo "Installing PostgreSQL natively..."
+echo "Installing Application Packages..."
 echo "-------------------------------------------------------------------------------------------------------"
 sudo apt-get install -y postgresql postgresql-contrib postgresql-client nodejs npm
 
@@ -16,27 +12,36 @@ sudo apt-get install -y postgresql postgresql-contrib postgresql-client nodejs n
 sudo systemctl enable postgresql
 sudo systemctl start postgresql
 
-# Create users and databases
+# Create the new user with appropriate permissions
+echo "Creating database user with appropriate permissions..."
+echo "-------------------------------------------------------------------------------------------------------"
+
 sudo -u postgres psql <<EOF
+-- Create the user if it doesn't exist
 DO \$\$
 BEGIN
    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = '${NEW_DB_USER}') THEN
-      CREATE ROLE ${NEW_DB_USER} LOGIN PASSWORD '${NEW_DB_PASSWORD}';
+      CREATE ROLE ${NEW_DB_USER} WITH LOGIN PASSWORD '${NEW_DB_PASSWORD}';
    END IF;
 END
 \$\$;
+
+-- Grant connection to postgres database (ENTRYPOINT_DB)
+GRANT CONNECT ON DATABASE ${ENTRYPOINT_DB} TO ${NEW_DB_USER};
+
+-- Grant ability to create databases
+ALTER ROLE ${NEW_DB_USER} WITH CREATEDB;
+
+-- Connect to the postgres database to set schema permissions
+\c ${ENTRYPOINT_DB};
+
+-- Grant usage on schema public in the postgres database
+GRANT USAGE ON SCHEMA public TO ${NEW_DB_USER};
+
+-- Grant select permission on catalog tables to allow checking if databases exist
+GRANT SELECT ON pg_database TO ${NEW_DB_USER};
+GRANT SELECT ON pg_namespace TO ${NEW_DB_USER};
 EOF
-
-DB_EXISTS=$(sudo -u postgres psql -tAc "SELECT COUNT(*) FROM pg_database WHERE datname = '${NEW_DB}'")
-
-if [ "$DB_EXISTS" = "0" ]; then
-  sudo -u postgres createdb -O ${NEW_DB_USER} ${NEW_DB}
-  echo "Database ${NEW_DB} created"
-else
-  echo "Database ${NEW_DB} already exists"
-fi
-
-sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE ${NEW_DB} TO ${NEW_DB_USER};"
 
 echo "group and user creation"
 echo "-------------------------------------------------------------------------------------------------------"

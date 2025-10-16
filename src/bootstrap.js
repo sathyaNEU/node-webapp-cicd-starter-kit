@@ -7,8 +7,8 @@ async function createDatabaseIfNotExists() {
   const client = new pg.Client({
     host: process.env.DB_HOSTNAME,
     port: process.env.DB_PORT,
-    user: process.env.DB_USERNAME,
-    password: process.env.DB_PASSWORD,
+    user: process.env.NEW_DB_USER,
+    password: process.env.NEW_DB_PASSWORD,
     database: process.env.ENTRYPOINT_DB
   });
 
@@ -36,8 +36,8 @@ async function createSchemaIfNotExists() {
   const client = new pg.Client({
     host: process.env.DB_HOSTNAME,
     port: process.env.DB_PORT,
-    user: process.env.DB_USERNAME,
-    password: process.env.DB_PASSWORD,
+    user: process.env.NEW_DB_USER,
+    password: process.env.NEW_DB_PASSWORD,
     database: process.env.TARGET_DB
   });
 

@@ -66,6 +66,10 @@ jobs:
             -var "DB_PORT=${{ vars.DB_PORT }}" \
             -var "DB_USERNAME=${{ secrets.DB_USERNAME }}" \
             -var "DB_PASSWORD=${{ secrets.DB_PASSWORD }}" \
+            -var "ENTRYPOINT_DB=${{ vars.ENTRYPOINT_DB }}" \
+            -var "TARGET_DB=${{ secrets.TARGET_DB }}" \
+            -var "TARGET_SCHEMA=${{ secrets.TARGET_SCHEMA }}" \
+            -var "DATABASE_URL=${{ secrets.DATABASE_URL }}" \
             -var "NEW_DB_USER=${{ secrets.NEW_DB_USER }}" \
             -var "NEW_DB_PASSWORD=${{ secrets.NEW_DB_PASSWORD }}" \
             -var "NEW_DB=${{ secrets.TARGET_DB }}" \
