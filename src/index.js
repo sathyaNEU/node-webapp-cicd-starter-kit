@@ -1,3 +1,5 @@
+import dotenv from "dotenv";
+dotenv.config();
 import express from "express";
 import { z } from 'zod';
 import { PrismaClient } from '@prisma/client';
@@ -8,7 +10,7 @@ import { headerCheck, payloadCheck, userParamSchema, productParamSchema,
 const app = express();
 const prisma = new PrismaClient();
 app.use(express.json());
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use((req, res, next) => {
   res.set({

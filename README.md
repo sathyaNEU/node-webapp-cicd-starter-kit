@@ -35,6 +35,22 @@ This project provides a comprehensive Node.js/Express server with user managemen
 	```sh
 	npm run start
 	```
+
+5. **AMI Creation with Packer**
+   ```sh
+   # Initialize Packer (install required plugins)
+   packer init webapp.pkr.hcl
+   
+   # Validate the Packer template
+   packer validate webapp.pkr.hcl
+   
+   # Build the AMI using the dev profile
+   AWS_PROFILE=dev packer build webapp.pkr.hcl
+   
+   # Alternative build command with verbose output
+   AWS_PROFILE=dev packer build -debug webapp.pkr.hcl
+   ```
+
 ## Test
 
 ### 1. Create and activate a Python virtual environment
@@ -436,5 +452,3 @@ The API returns appropriate HTTP status codes:
 - `405` - Method not allowed
 - `409` - Conflict (duplicate resource)
 - `503` - Service unavailable (database issues)
-
-## Packer validation

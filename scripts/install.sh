@@ -12,13 +12,13 @@ curl -s https://data-for-all.s3.us-east-1.amazonaws.com/install-docker-for-ubunt
 
 sudo docker pull postgres
 
-PGHOST="localhost"
-PGPORT="5432"
-PGUSER="postgres"
-PGPASSWORD="postgres@123"
-NEW_USER="csye6225"
-NEW_PASSWORD="postgres@123"
-NEW_DB="csye6225_db"
+PGHOST="$DB_HOSTNAME"
+PGPORT="$DB_PORT"
+PGUSER="$DB_USERNAME"
+PGPASSWORD="$DB_PASSWORD"
+NEW_USER="$NEW_DB_USER"
+NEW_PASSWORD="$NEW_DB_PASSWORD"
+NEW_DB="$TARGET_DB"
 
 echo "Stopping and removing any existing postgres_instance container, recreating ..."
 echo "-------------------------------------------------------------------------------------------------------"
@@ -96,5 +96,13 @@ sudo chmod -R 750 /opt/csye6225/webapp
 sudo chmod 500 /opt/csye6225/webapp/.env
 
 sudo -u appusr bash -c "cd /opt/csye6225/webapp && npm run build"
+
+# Kill any running node processes
+if pgrep node > /dev/null; then
+  sudo pkill -9 node || true
+  echo "Existing Node.js processes killed."
+else
+  echo "No running Node.js processes found."
+fi
 
 echo "steps completed successfully"
