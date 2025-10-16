@@ -16,8 +16,8 @@ PGHOST="$DB_HOSTNAME"
 PGPORT="$DB_PORT"
 PGUSER="$DB_USERNAME"
 PGPASSWORD="$DB_PASSWORD"
-NEW_USER="$NEW_DB_USER"
-NEW_PASSWORD="$NEW_DB_PASSWORD"
+NEW_DB_USER="$NEW_DB_USER"
+NEW_DB_PASSWORD="$NEW_DB_PASSWORD"
 NEW_DB="$TARGET_DB"
 
 echo "Stopping and removing any existing postgres_instance container, recreating ..."
@@ -32,19 +32,19 @@ sudo docker run -d \
   postgres
 
 sleep 5
-echo "Creating user $NEW_USER if not exists"
+echo "Creating user $NEW_DB_USER if not exists"
 echo "-------------------------------------------------------------------------------------------------------"
 
 PGPASSWORD="$PGPASSWORD" psql -h $PGHOST -p $PGPORT -U $PGUSER -c "
 	DO \$\$
 	BEGIN
 	  IF NOT EXISTS (
-		SELECT FROM pg_catalog.pg_roles WHERE rolname = '$NEW_USER'
+		SELECT FROM pg_catalog.pg_roles WHERE rolname = '$NEW_DB_USER'
 	  ) THEN
-		CREATE ROLE $NEW_USER LOGIN PASSWORD '$NEW_PASSWORD';
-		RAISE NOTICE 'User $NEW_USER created';
+		CREATE ROLE $NEW_DB_USER LOGIN PASSWORD '$NEW_DB_PASSWORD';
+		RAISE NOTICE 'User $NEW_DB_USER created';
 	  ELSE
-		RAISE NOTICE 'User $NEW_USER already exists';
+		RAISE NOTICE 'User $NEW_DB_USER already exists';
 	  END IF;
 	END
 	\$\$;"
@@ -55,16 +55,16 @@ echo "checking if database $NEW_DB exists"
 echo "-------------------------------------------------------------------------------------------------------"
 
 if [ "$DB_EXISTS" = "0" ]; then
-  PGPASSWORD="$PGPASSWORD" psql -h $PGHOST -p $PGPORT -U $PGUSER -c "CREATE DATABASE $NEW_DB OWNER $NEW_USER;"
+  PGPASSWORD="$PGPASSWORD" psql -h $PGHOST -p $PGPORT -U $PGUSER -c "CREATE DATABASE $NEW_DB OWNER $NEW_DB_USER;"
   echo "Database $NEW_DB created"
 else
   echo "Database $NEW_DB already exists"
 fi
 
-echo "granting privs to $NEW_USER on $NEW_DB"
+echo "granting privs to $NEW_DB_USER on $NEW_DB"
 echo "-------------------------------------------------------------------------------------------------------"
 
-PGPASSWORD="$PGPASSWORD" psql -h $PGHOST -p $PGPORT -U $PGUSER -c "GRANT ALL PRIVILEGES ON DATABASE $NEW_DB TO $NEW_USER;"
+PGPASSWORD="$PGPASSWORD" psql -h $PGHOST -p $PGPORT -U $PGUSER -c "GRANT ALL PRIVILEGES ON DATABASE $NEW_DB TO $NEW_DB_USER;"
 
 echo "group and user creation"
 echo "-------------------------------------------------------------------------------------------------------"
