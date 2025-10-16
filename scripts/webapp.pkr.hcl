@@ -43,6 +43,15 @@ build {
 
   provisioner "shell" {
     script = "install.sh"
+    environment_vars = [
+      "DB_HOSTNAME={{ env `DB_HOSTNAME` }}",
+      "DB_PORT={{ env `DB_PORT` }}",
+      "DB_USERNAME={{ env `DB_USERNAME` }}",
+      "DB_PASSWORD={{ env `DB_PASSWORD` }}",
+      "NEW_DB_USER={{ env `NEW_DB_USER` }}",
+      "NEW_DB_PASSWORD={{ env `NEW_DB_PASSWORD` }}",
+      "NEW_DB={{ env `NEW_DB` }}"
+    ]
   }
 
   provisioner "shell" {

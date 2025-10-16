@@ -59,8 +59,8 @@ jobs:
           DB_PORT: ${{ vars.DB_PORT }}
           DB_USERNAME: ${{ secrets.DB_USERNAME }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          NEW_USER: ${{ secrets.NEW_DB_USER }}
-          NEW_PASSWORD: ${{ secrets.NEW_DB_PASSWORD }}
+          NEW_DB_USER: ${{ secrets.NEW_DB_USER }}
+          NEW_DB_PASSWORD: ${{ secrets.NEW_DB_PASSWORD }}
           NEW_DB: ${{ secrets.TARGET_DB }}
         run: packer build webapp.pkr.hcl
         working-directory: scripts
