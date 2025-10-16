@@ -22,11 +22,11 @@ jobs:
           postgres:
             image: postgres:latest
             env:
-              POSTGRES_USER: ${{ env.DB_USERNAME }}
-              POSTGRES_PASSWORD: ${{ env.DB_PASSWORD }}
-              POSTGRES_DB: ${{ env.ENTRYPOINT_DB }}
+              POSTGRES_USER: ${{ secrets.DB_USERNAME }}
+              POSTGRES_PASSWORD: ${{ secrets.DB_PASSWORD }}
+              POSTGRES_DB: ${{ vars.ENTRYPOINT_DB }}
             ports:
-              - ${{ env.DB_PORT }}:${{ env.DB_PORT }}
+              - ${{ vars.DB_PORT }}:${{ vars.DB_PORT }}
             options: >-
               --health-cmd="pg_isready"
               --health-interval=10s
