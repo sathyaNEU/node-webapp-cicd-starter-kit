@@ -9,7 +9,8 @@ on:
 jobs:
   run-test:
     uses: ./.github/workflows/ci.yml  
-
+    secrets: inherit
+  
   packer-build:
     runs-on: ubuntu-latest
     needs: run-test 
