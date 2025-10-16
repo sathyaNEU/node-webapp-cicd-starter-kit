@@ -7,13 +7,14 @@ packer {
   }
 }
 
-variable "DB_HOSTNAME" {}
-variable "DB_PORT" {}
-variable "DB_USERNAME" {}
-variable "DB_PASSWORD" {}
-variable "NEW_DB_USER" {}
-variable "NEW_DB_PASSWORD" {}
-variable "TARGET_DB" {}
+variable "DB_HOSTNAME"    { default = "dummy-host" }
+variable "DB_PORT"        { default = "5432" }
+variable "DB_USERNAME"    { default = "dummy-user" }
+variable "DB_PASSWORD"    { default = "dummy-pass" }
+variable "NEW_DB_USER"    { default = "dummy-newuser" }
+variable "NEW_DB_PASSWORD"{ default = "dummy-newpass" }
+variable "TARGET_DB"      { default = "dummy-db" }
+
 
 source "amazon-ebs" "ubuntu" {
   ami_name      = "webapp-{{timestamp}}"
