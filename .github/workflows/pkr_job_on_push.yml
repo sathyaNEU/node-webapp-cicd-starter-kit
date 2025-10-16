@@ -43,6 +43,8 @@ jobs:
           TARGET_DB=${{ secrets.TARGET_DB }}
           TARGET_SCHEMA=${{ secrets.TARGET_SCHEMA }}
           DATABASE_URL=${{ secrets.DATABASE_URL }}
+          NEW_DB_USER=${{ secrets.NEW_DB_USER }}
+          NEW_DB_PASSWORD=${{ secrets.NEW_DB_PASSWORD }}
           PORT=${{ vars.PORT }}
           EOF
 
