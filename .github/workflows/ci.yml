@@ -9,23 +9,24 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      db_hostname: localhost
-      db_port: 5432
-      db_username: postgres
-      db_password: postgres@123
-      entrypoint_db: postgres
-      target_db: test_db
-      target_schema: app_schema
-      DATABASE_URL: postgresql://postgres:postgres%40123@localhost:5432/test_db?schema=app_schema
+      DB_HOSTNAME: ${{ secret.DB_HOSTNAME }}
+      DB_PORT: ${{ vars.DB_PORT }}
+      DB_USERNAME: ${{ secrets.DB_USERNAME }}
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+      ENTRYPOINT_DB: ${{ vars.ENTRYPOINT_DB }}
+      TARGET_DB: ${{ secrets.TARGET_DB }}
+      TARGET_SCHEMA: ${{ secrets.TARGET_SCHEMA }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PORT: ${{ vars.PORT }}
     services:
           postgres:
             image: postgres:latest
             env:
-              POSTGRES_USER: ${{ env.db_username }}
-              POSTGRES_PASSWORD: ${{ env.db_password }}
-              POSTGRES_DB: ${{ env.entrypoint_db }}
+              POSTGRES_USER: ${{ env.DB_USERNAME }}
+              POSTGRES_PASSWORD: ${{ env.DB_PASSWORD }}
+              POSTGRES_DB: ${{ env.ENTRYPOINT_DB }}
             ports:
-              - 5432:5432
+              - ${{ env.DB_PORT }}:${{ env.DB_PORT }}
             options: >-
               --health-cmd="pg_isready"
               --health-interval=10s
@@ -50,7 +51,7 @@ jobs:
           pip install -r requirements.txt
       
       - name: Check Postgres health
-        run: pg_isready -h localhost -p 5432 -U ${{ env.db_username }}
+        run: pg_isready -h ${{ env.DB_HOSTNAME}} -p ${{ env.DB_PORT }} -U ${{ env.DB_USERNAME }}
 
       - name: Bootstrap dev/test database
         run: npm run build:dev
