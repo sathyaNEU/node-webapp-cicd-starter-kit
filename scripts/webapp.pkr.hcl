@@ -44,11 +44,6 @@ build {
   }
 
   provisioner "file" {
-    source      = "../.env"
-    destination = "/home/ubuntu/.env"
-  }
-
-  provisioner "file" {
     source      = "app.service"
     destination = "/home/ubuntu/app.service"
   }
@@ -60,10 +55,6 @@ build {
   provisioner "shell" {
     inline = [
       "sudo mv /home/ubuntu/app.service /etc/systemd/system/app.service",
-      "sudo systemctl daemon-reload",
-      "sudo systemctl enable app.service",
-      "sudo systemctl start app.service",
-      "sudo systemctl status app.service --no-pager"
     ]
   }
 }
