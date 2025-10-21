@@ -1,10 +1,10 @@
 name: Build AMI with Packer
 
 on:
-  push:
+  pull_request:
     branches:
       - main
-      - prototyping
+      
 
 jobs:
   run-test:
