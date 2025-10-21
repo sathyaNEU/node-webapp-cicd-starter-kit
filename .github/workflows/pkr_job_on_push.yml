@@ -14,7 +14,7 @@ jobs:
   packer-build:
     runs-on: ubuntu-latest
     needs: run-test 
-    environment: prod
+    environment: dev
     steps:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
