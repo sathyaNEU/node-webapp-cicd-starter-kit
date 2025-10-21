@@ -4,7 +4,7 @@ packer {
       version = ">= 1.2.8"
       source  = "github.com/hashicorp/amazon"
     }
-  }
+  
 }
 
 variable "DB_HOSTNAME" { default = "dummy-host" }
