@@ -33,7 +33,7 @@ jobs:
         run: npm install
 
       - name: Compress webapp
-        run: tar -czf scripts/webapp.tar.gz .
+        run: tar -czf packer/webapp.tar.gz .
         
       - name: Install Packer
         uses: hashicorp/setup-packer@v2
@@ -42,9 +42,9 @@ jobs:
 
       - name: Packer Init
         run: packer init webapp.pkr.hcl
-        working-directory: scripts
+        working-directory: packer
 
       - name: Packer build
-        working-directory: scripts
+        working-directory: packer
         run: packer build webapp.pkr.hcl
 
