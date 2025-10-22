@@ -48,6 +48,3 @@ jobs:
       - name: Packer Validate
         working-directory: scripts
         run: packer validate webapp.pkr.hcl
-
-
-
