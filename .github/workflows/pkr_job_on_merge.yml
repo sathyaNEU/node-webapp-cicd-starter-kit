@@ -35,19 +35,16 @@ jobs:
           EOF
 
       - name: Compress webapp
-        run: tar -czf scripts/webapp.tar.gz .
+        run: tar -czf packer/webapp.tar.gz .
 
       - name: Packer Init
-        working-directory: scripts
+        working-directory: packer
         run: packer init webapp.pkr.hcl
 
       - name: Packer Fmt
-        working-directory: scripts
+        working-directory: packer
         run: packer fmt -check webapp.pkr.hcl
 
       - name: Packer Validate
-        working-directory: scripts
+        working-directory: packer
         run: packer validate webapp.pkr.hcl
-
-
-
