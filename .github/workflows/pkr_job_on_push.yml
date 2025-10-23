@@ -32,8 +32,24 @@ jobs:
       - name: Install deps
         run: npm install
 
+      - name: Create .env from secrets
+        run: |
+          cat <<EOF > .env
+          DB_HOSTNAME=${{ secrets.DB_HOSTNAME }}
+          DB_PORT=${{ vars.DB_PORT }}
+          DB_USERNAME=${{ secrets.DB_USERNAME }}
+          DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+          ENTRYPOINT_DB=${{ vars.ENTRYPOINT_DB }}
+          TARGET_DB=${{ secrets.TARGET_DB }}
+          TARGET_SCHEMA=${{ secrets.TARGET_SCHEMA }}
+          DATABASE_URL=${{ secrets.DATABASE_URL }}
+          NEW_DB_USER=${{ secrets.NEW_DB_USER }}
+          NEW_DB_PASSWORD=${{ secrets.NEW_DB_PASSWORD }}
+          PORT=${{ vars.PORT }}
+          EOF
+
       - name: Compress webapp
-        run: tar --exclude='packer/webapp.tar.gz' -czf packer/webapp.tar.gz .
+        run: tar -czf scripts/webapp.tar.gz .
         
       - name: Install Packer
         uses: hashicorp/setup-packer@v2
@@ -42,9 +58,22 @@ jobs:
 
       - name: Packer Init
         run: packer init webapp.pkr.hcl
-        working-directory: packer
+        working-directory: scripts
 
       - name: Packer build
-        working-directory: packer
-        run: packer build webapp.pkr.hcl
+        working-directory: scripts
+        run: |
+          packer build \
+            -var "DB_HOSTNAME=${{ secrets.DB_HOSTNAME }}" \
+            -var "DB_PORT=${{ vars.DB_PORT }}" \
+            -var "DB_USERNAME=${{ secrets.DB_USERNAME }}" \
+            -var "DB_PASSWORD=${{ secrets.DB_PASSWORD }}" \
+            -var "ENTRYPOINT_DB=${{ vars.ENTRYPOINT_DB }}" \
+            -var "TARGET_DB=${{ secrets.TARGET_DB }}" \
+            -var "TARGET_SCHEMA=${{ secrets.TARGET_SCHEMA }}" \
+            -var "DATABASE_URL=${{ secrets.DATABASE_URL }}" \
+            -var "NEW_DB_USER=${{ secrets.NEW_DB_USER }}" \
+            -var "NEW_DB_PASSWORD=${{ secrets.NEW_DB_PASSWORD }}" \
+            -var "NEW_DB=${{ secrets.TARGET_DB }}" \
+            webapp.pkr.hcl
 

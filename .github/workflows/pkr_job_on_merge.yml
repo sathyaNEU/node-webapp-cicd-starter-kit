@@ -21,7 +21,7 @@ jobs:
           version: '1.9.4'
 
       - name: Compress webapp
-        run: tar -czf packer-scripts/webapp.tar.gz .
+        run: tar --exclude='packer-scripts/webapp.tar.gz' -czf packer-scripts/webapp.tar.gz .
 
       - name: Packer Init
         working-directory: packer-scripts
