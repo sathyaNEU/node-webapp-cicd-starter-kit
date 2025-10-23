@@ -15,7 +15,7 @@ import {
 } from "./utils/custom-helper.js";
 const app = express();
 const upload = multer({
-  dest: "uploads/",
+  dest: "tmp/",
   fileFilter: (req, file, cb) => {
     const allowedTypes = ["image/png", "image/jpg", "image/jpeg"];
     if (allowedTypes.includes(file.mimetype)) {
