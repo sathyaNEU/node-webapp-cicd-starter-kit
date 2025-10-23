@@ -33,7 +33,7 @@ jobs:
         run: npm install
 
       - name: Compress webapp
-        run: tar -czf packer/webapp.tar.gz .
+        run: tar --exclude='packer/webapp.tar.gz' -czf packer/webapp.tar.gz .
         
       - name: Install Packer
         uses: hashicorp/setup-packer@v2
