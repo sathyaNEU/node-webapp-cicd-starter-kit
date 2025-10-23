@@ -27,8 +27,8 @@ jobs:
           postgres:
             image: postgres:latest
             env:
-              POSTGRES_USER: ${{ secrets.NA_DB_USER }}
-              POSTGRES_PASSWORD: ${{ secrets.NA_DB_PASSWORD }}
+              POSTGRES_USER: ${{ secrets.DB_USERNAME }}
+              POSTGRES_PASSWORD: ${{ secrets.DB_PASSWORD }}
               POSTGRES_DB: ${{ vars.ENTRYPOINT_DB }}
             ports:
               - ${{ vars.DB_PORT }}:${{ vars.DB_PORT }}
