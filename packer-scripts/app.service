@@ -1,12 +1,14 @@
 [Unit]
 Description=Node.js Web Application Service
 After=network.target
+ConditionPathExists=/opt/csye6225/webapp/.env
 
 [Service]
 User=appusr
 Group=csye6225
 WorkingDirectory=/opt/csye6225/webapp
 EnvironmentFile=/opt/csye6225/webapp/.env
+ExecStartPre=/usr/bin/npm run bootstrap
 ExecStart=/usr/bin/node /opt/csye6225/webapp/src/index.js
 Restart=always
 RestartSec=10
