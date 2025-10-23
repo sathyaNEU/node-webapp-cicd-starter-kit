@@ -34,6 +34,17 @@ CREATE TABLE "app_schema"."products" (
     CONSTRAINT "products_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "app_schema"."images" (
+    "id" SERIAL NOT NULL,
+    "product_id" INTEGER NOT NULL,
+    "file_name" TEXT NOT NULL,
+    "date_added" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "s3_key" TEXT NOT NULL,
+
+    CONSTRAINT "images_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE INDEX "health_checks_check_datetime_idx" ON "app_schema"."health_checks"("check_datetime");
 
@@ -45,3 +56,6 @@ CREATE UNIQUE INDEX "products_sku_key" ON "app_schema"."products"("sku");
 
 -- AddForeignKey
 ALTER TABLE "app_schema"."products" ADD CONSTRAINT "products_owner_user_id_fkey" FOREIGN KEY ("owner_user_id") REFERENCES "app_schema"."users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "app_schema"."images" ADD CONSTRAINT "images_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "app_schema"."products"("id") ON DELETE CASCADE ON UPDATE CASCADE;

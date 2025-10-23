@@ -12,6 +12,12 @@ export const productParamSchema = z.object({
   productId: z.string().transform((val) => parseInt(val, 10)).pipe(z.number().int().min(0))
 }).strict();
 
+export const productImageParamSchema = z.object({
+  productId: z.string().transform((val) => parseInt(val, 10)).pipe(z.number().int().min(0)),
+  imageId: z.string().transform((val) => parseInt(val, 10)).pipe(z.number().int().min(0)),
+}).strict();
+
+
 export const productPostSchema = z.object({
   name: z.string().trim().toLowerCase().regex(/^[a-zA-Z0-9\s]+$/), // Keep restrictive for names
   description: z.string().trim().toLowerCase().regex(textWithSpecialChars),

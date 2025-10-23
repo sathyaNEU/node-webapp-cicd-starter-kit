@@ -3,6 +3,7 @@ import copy
 import requests
 import base64
 from pydantic import BaseModel
+import os
 from datetime import datetime
 class UserResponse(BaseModel):
     id: int
@@ -23,6 +24,12 @@ class ProductResponse(BaseModel):
     date_last_updated: datetime
     owner_user_id: int
 
+class ImageResponse(BaseModel):
+    id: int
+    product_id: int
+    file_name: str
+    date_added: datetime
+    s3_key: str
 
 BASE_URL = "http://localhost:3000"
 
@@ -50,11 +57,27 @@ def user_payload():
         "password": "Secret@123"
     }
 
+@pytest.fixture(scope="module")
+def user_payload_1():
+    return {
+        "first_name": "John",
+        "last_name": "Doe",
+        "username": "johndoe1@domain.com",
+        "password": "Secret@123"
+    }
+
 def test_create_new_user(user_payload):
     resp = requests.post(f"{BASE_URL}/v1/user", json=user_payload)
     data = resp.json()
     if 'id' in data:
         user_payload['id'] = data['id']
+    assert resp.status_code == 201 and is_all_headers_present(resp) and validate_response_model(data, UserResponse)
+    
+def test_create_new_user_1(user_payload_1):
+    resp = requests.post(f"{BASE_URL}/v1/user", json=user_payload_1)
+    data = resp.json()
+    if 'id' in data:
+        user_payload_1['id'] = data['id']
     assert resp.status_code == 201 and is_all_headers_present(resp) and validate_response_model(data, UserResponse)
     
 def test_user_conflict(user_payload):
@@ -132,6 +155,16 @@ def product_payload():
         "manufacturer": "ACME Corp",
         "quantity": 10
     }
+    
+@pytest.fixture(scope="module")
+def product_payload_1():
+    return {
+        "name": "Test Product 1",
+        "description": "A sample product",
+        "sku": "sku-12345",
+        "manufacturer": "ACME Corp",
+        "quantity": 12
+    }
 
 def test_healthz():
     resp = requests.get(f"{BASE_URL}/healthz")
@@ -148,7 +181,16 @@ def test_create_product(user_payload, product_payload):
     if 'id' in data:
         product_payload['id'] = data['id']
     assert resp.status_code == 201 and is_all_headers_present(resp) and validate_response_model(data, ProductResponse)
-    
+
+def test_create_product_1(user_payload, product_payload_1):
+    headers = make_basic_auth(user_payload["username"], user_payload["password"])
+    resp = requests.post(f"{BASE_URL}/v1/product", headers=headers, json=product_payload_1)
+    data = resp.json()
+    if 'id' in data:
+        product_payload_1['id'] = data['id']
+    assert resp.status_code == 201 and is_all_headers_present(resp) and validate_response_model(data, ProductResponse)
+
+ 
 def test_create_product_with_partial_payload(user_payload, product_payload):
     headers = make_basic_auth(user_payload["username"], user_payload["password"])
     clone_product_payload = copy.deepcopy(product_payload)
@@ -173,7 +215,7 @@ def test_get_product(product_payload):
     assert resp.status_code == 200 and is_all_headers_present(resp) and validate_response_model(data, ProductResponse)
     
 def test_product_not_found(product_payload):
-    resp = requests.get(f"{BASE_URL}/v1/product/{product_payload['id']*2}")
+    resp = requests.get(f"{BASE_URL}/v1/product/{product_payload['id']*954}")
     assert resp.status_code == 404 and is_all_headers_present(resp) 
 
 def test_put_product_with_partial_payload(user_payload, product_payload):
@@ -210,6 +252,18 @@ def test_put_product_with_wrong_cred(user_payload, product_payload):
     }
     resp = requests.put(f"{BASE_URL}/v1/product/{product_payload['id']}", headers=headers, json=body)
     assert resp.status_code == 401 and is_all_headers_present(resp)
+
+def test_put_product_403(user_payload_1, product_payload):
+    headers = make_basic_auth(user_payload_1["username"], user_payload_1["password"])
+    body = {
+        "name": "Updated Product",
+        "description": "Updated description",
+        "sku": "sku-9876",
+        "manufacturer": "manu-1234",
+        "quantity": 20
+    }
+    resp = requests.put(f"{BASE_URL}/v1/product/{product_payload['id']}", headers=headers, json=body)
+    assert resp.status_code == 403 and is_all_headers_present(resp)
     
 def test_put_product(user_payload, product_payload):
     headers = make_basic_auth(user_payload["username"], user_payload["password"])
@@ -260,14 +314,54 @@ def test_patch_product(user_payload, product_payload):
 
 def test_delete_with_invalid_product(user_payload, product_payload):
     headers = make_basic_auth(user_payload["username"], user_payload["password"])
-    resp = requests.delete(f"{BASE_URL}/v1/product/{product_payload['id']*2}", headers=headers)
+    resp = requests.delete(f"{BASE_URL}/v1/product/{product_payload['id']*276}", headers=headers)
     assert resp.status_code == 404 and is_all_headers_present(resp) 
 
 def test_delete_product(user_payload, product_payload):
     headers = make_basic_auth(user_payload["username"], user_payload["password"])
     resp = requests.delete(f"{BASE_URL}/v1/product/{product_payload['id']}", headers=headers)
     assert resp.status_code == 204 and is_all_headers_present(resp)
-    
+
+def test_upload_product_image(user_payload, product_payload_1):
+    headers = make_basic_auth(user_payload["username"], user_payload["password"])
+    from PIL import Image
+    import io    
+    in_memory_img = io.BytesIO()
+    image = Image.new('RGB', (1, 1), color='red')
+    image.save(in_memory_img, 'PNG')
+    in_memory_img.seek(0)    
+    files = {'file': ('test_image.png', in_memory_img, 'image/png')}
+    resp = requests.post(
+        f"{BASE_URL}/v1/product/{product_payload_1['id']}/image",
+        headers=headers,
+        files=files
+    )
+    data = resp.json()
+    if 'id' in data:
+        product_payload_1['image_id'] = [data['id']]    
+    assert resp.status_code == 201 and is_all_headers_present(resp) and validate_response_model(data, ImageResponse)
+
+def test_get_product_images(product_payload_1):
+    resp = requests.get(f"{BASE_URL}/v1/product/{product_payload_1['id']}/image")
+    data = resp.json()    
+    assert resp.status_code == 200 and is_all_headers_present(resp) and all(validate_response_model(image, ImageResponse) for image in data)
+
+def test_delete_product_image(user_payload, product_payload_1):
+    headers = make_basic_auth(user_payload["username"], user_payload["password"])
+    product_id = product_payload_1["id"]
+    image_id = product_payload_1["image_id"][0]
+
+    resp = requests.delete(
+        f"{BASE_URL}/v1/product/{product_id}/image/{image_id}",
+        headers=headers
+    )
+    assert resp.status_code == 204
+
+    # Verify image no longer exists
+    resp = requests.get(f"{BASE_URL}/v1/product/{product_id}/image")
+    data = resp.json()
+    assert all(img["id"] != image_id for img in data)
+
 def test_unsupported_endpoint():
     resp = requests.get(f"{BASE_URL}/v1/product")
     assert resp.status_code == 405 and is_all_headers_present(resp) 
