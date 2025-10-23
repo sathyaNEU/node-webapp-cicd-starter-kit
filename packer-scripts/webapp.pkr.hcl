@@ -43,6 +43,8 @@ build {
   provisioner "shell" {
     inline = [
       "sudo mv /home/ubuntu/app.service /etc/systemd/system/app.service",
+      "sudo systemctl daemon-reload",
+      "sudo systemctl enable app.service",
     ]
   }
 }
