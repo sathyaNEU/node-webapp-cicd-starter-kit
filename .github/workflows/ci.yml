@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: dev
     env:
+      ENVIRONMENT: ${{ vars.ENVIRONMENT }}
       DB_HOSTNAME: ${{ secrets.DB_HOSTNAME }}
       DB_PORT: ${{ vars.DB_PORT }}
       DB_USERNAME: ${{ secrets.DB_USERNAME }}
