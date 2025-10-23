@@ -119,7 +119,7 @@ def test_update_invalid_user(user_payload):
         "last_name": "Doe",
         "password": "Secret@123"
     }
-    resp = requests.put(f"{BASE_URL}/v1/user/{user_payload['id']+1}", headers=headers, json=body)
+    resp = requests.put(f"{BASE_URL}/v1/user/{user_payload['id']*83}", headers=headers, json=body)
     assert resp.status_code == 401 and is_all_headers_present(resp)
     
 def test_update_user_with_partial_payload(user_payload):
