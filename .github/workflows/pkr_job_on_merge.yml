@@ -21,18 +21,18 @@ jobs:
           version: '1.9.4'
 
       - name: Compress webapp
-        run: tar -czf packer/webapp.tar.gz .
+        run: tar --exclude='packer-scripts/webapp.tar.gz' -czf packer-scripts/webapp.tar.gz .
 
       - name: Packer Init
-        working-directory: packer
+        working-directory: packer-scripts
         run: packer init webapp.pkr.hcl
 
       - name: Packer Fmt
-        working-directory: packer
+        working-directory: packer-scripts
         run: packer fmt -check webapp.pkr.hcl
 
       - name: Packer Validate
-        working-directory: packer
+        working-directory: packer-scripts
         run: packer validate webapp.pkr.hcl
 
 

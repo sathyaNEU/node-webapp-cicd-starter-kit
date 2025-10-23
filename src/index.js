@@ -15,7 +15,7 @@ import {
 } from "./utils/custom-helper.js";
 const app = express();
 const upload = multer({
-  dest: "uploads/",
+  dest: "tmp/",
   fileFilter: (req, file, cb) => {
     const allowedTypes = ["image/png", "image/jpg", "image/jpeg"];
     if (allowedTypes.includes(file.mimetype)) {
@@ -29,7 +29,7 @@ const upload = multer({
 const prisma = new PrismaClient();
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
-  ...(["dev", "test"].includes(process.env.ENVIRONMENT) && {
+  ...(["DEV", "TEST"].includes(process.env.ENVIRONMENT) && {
     credentials: {
       accessKeyId: process.env.AWS_ACCESS_KEY_ID,
       secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
