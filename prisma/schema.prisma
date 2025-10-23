@@ -34,6 +34,16 @@ model products {
   quantity          Int
   date_added        DateTime  @default(now())  
   date_last_updated DateTime  @updatedAt
-  owner_user_id     Int 
+  owner_user_id     Int
+  rel_images        images[] 
   rel_owner_user    users     @relation(fields: [owner_user_id], references: [id])
+}
+
+model images {
+  id                  Int       @id @default(autoincrement())
+  product_id          Int
+  file_name           String
+  date_added          DateTime  @default(now())
+  s3_key              String
+  rel_product_images  products   @relation(fields: [product_id], references: [id], onDelete: Cascade)  
 }

@@ -24,3 +24,15 @@ export async function insertHealthCheck(prismaClient) {
   }
 }
 
+export async function getProductById(prismaClient, productId) {
+  const product = await prismaClient.products.findUnique({
+    where: { id: productId },
+  });
+  if (!product) {
+    const error = new Error("Product not found");
+    error.status = 404;
+    throw error;
+  }
+  return product;
+}
+

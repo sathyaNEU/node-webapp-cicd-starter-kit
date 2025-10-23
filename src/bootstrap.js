@@ -2,6 +2,8 @@ import pg from "pg";
 import dotenv from "dotenv";
 dotenv.config();
 
+const useSSL = process.env.ENVIRONMENT !== "DEV";
+
 async function createUserIfNotExists() {
   const admin = new pg.Client({
     host: process.env.DB_HOSTNAME,
@@ -9,9 +11,11 @@ async function createUserIfNotExists() {
     user: process.env.DB_USERNAME, // e.g. postgres
     password: process.env.DB_PASSWORD,
     database: process.env.ENTRYPOINT_DB,
-    ssl: {
-      rejectUnauthorized: false,
-    },
+    ssl: useSSL
+      ? {
+          rejectUnauthorized: false,
+        }
+      : false,
   });
 
   await admin.connect();
@@ -37,9 +41,11 @@ async function createDbAndSchema() {
     user: process.env.NA_DB_USER,
     password: process.env.NA_DB_PASSWORD,
     database: process.env.ENTRYPOINT_DB,
-    ssl: {
-      rejectUnauthorized: false,
-    },
+    ssl: useSSL
+      ? {
+          rejectUnauthorized: false,
+        }
+      : false,
 
   });
 
@@ -68,10 +74,11 @@ async function createDbAndSchema() {
     user: process.env.NA_DB_USER,
     password: process.env.NA_DB_PASSWORD,
     database: dbName,
-    ssl: {
-      rejectUnauthorized: false,
-    },
-
+    ssl: useSSL
+      ? {
+          rejectUnauthorized: false,
+        }
+      : false,
   });
 
   await dbClient.connect();
