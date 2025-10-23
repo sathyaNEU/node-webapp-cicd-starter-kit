@@ -15,8 +15,8 @@ jobs:
       DB_PORT: ${{ vars.DB_PORT }}
       DB_USERNAME: ${{ secrets.DB_USERNAME }}
       DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-      NEW_DB_USER: ${{ secrets.NEW_DB_USER }}
-      NEW_DB_PASSWORD: ${{ secrets.NEW_DB_PASSWORD }}
+      NA_DB_USER: ${{ secrets.NA_DB_USER }}
+      NA_DB_PASSWORD: ${{ secrets.NA_DB_PASSWORD }}
       ENTRYPOINT_DB: ${{ vars.ENTRYPOINT_DB }}
       TARGET_DB: ${{ secrets.TARGET_DB }}
       TARGET_SCHEMA: ${{ secrets.TARGET_SCHEMA }}
@@ -26,8 +26,8 @@ jobs:
           postgres:
             image: postgres:latest
             env:
-              POSTGRES_USER: ${{ secrets.NEW_DB_USER }}
-              POSTGRES_PASSWORD: ${{ secrets.NEW_DB_PASSWORD }}
+              POSTGRES_USER: ${{ secrets.NA_DB_USER }}
+              POSTGRES_PASSWORD: ${{ secrets.NA_DB_PASSWORD }}
               POSTGRES_DB: ${{ vars.ENTRYPOINT_DB }}
             ports:
               - ${{ vars.DB_PORT }}:${{ vars.DB_PORT }}
