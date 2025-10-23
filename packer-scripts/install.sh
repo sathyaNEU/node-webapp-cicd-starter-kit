@@ -15,12 +15,6 @@ if ! getent group csye6225 > /dev/null; then
   sudo groupadd csye6225
 fi
 
-# If the user exists, remove it first (optional if you want to reset)
-if id "appusr" &>/dev/null; then
-  sudo deluser --remove-home appusr || true
-fi
-
-# Now recreate the user and directory cleanly
 sudo adduser --system --ingroup csye6225 --home /opt/csye6225 --shell /usr/sbin/nologin appusr
 
 echo "delegating access to /opt/csye6225 to appusr"
