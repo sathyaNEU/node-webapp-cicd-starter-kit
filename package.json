@@ -25,10 +25,12 @@
     "dotenv": "^17.2.3",
     "express": "^4.18.2",
     "multer": "^2.0.2",
+    "node-statsd": "^0.1.1",
     "pg": "^8.16.3",
     "prisma": "^6.16.1",
     "uuid": "^13.0.0",
     "validator": "^13.15.15",
+    "winston": "^3.18.3",
     "zod": "^4.1.11"
   },
   "devDependencies": {

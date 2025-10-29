@@ -125,3 +125,19 @@ export function queryCheck(req) {
   }
   return false;
 }
+
+export async function timedQuery(statsd, label, fn) {
+  const start = Date.now();
+  const result = await fn();
+  const duration = Date.now() - start;
+  statsd.timing(`webapp.db.${label}.time`, duration);
+  return result;
+}
+
+export async function timedS3Operation(statsd, label, fn) {
+  const start = Date.now();
+  const result = await fn();
+  const duration = Date.now() - start;
+  statsd.timing(`webapp.s3.${label}.time`, duration);
+  return result;
+}
