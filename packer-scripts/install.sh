@@ -6,7 +6,7 @@ sudo apt-get update && sudo apt-get upgrade -y
 
 echo "Installing Application Packages..."
 echo "-------------------------------------------------------------------------------------------------------"
-sudo apt-get install -y nodejs npm
+sudo apt-get install -y nodejs npm amazon-cloudwatch-agent
 
 echo "group and user creation"
 echo "-------------------------------------------------------------------------------------------------------"
@@ -28,5 +28,47 @@ sudo tar -xzvf webapp.tar.gz -C /opt/csye6225/webapp
 echo "access + ownership on /opt/csye6225 to appusr"
 sudo chown -R appusr:csye6225 /opt/csye6225/webapp
 sudo chmod -R 750 /opt/csye6225/webapp
+
+echo "-------------------------------------------------------------------------------------------------------"
+echo "Setting up CloudWatch Agent configuration..."
+
+sudo mkdir -p /opt/aws/amazon-cloudwatch-agent/bin
+cat <<'EOF' | sudo tee /opt/aws/amazon-cloudwatch-agent/bin/config.json > /dev/null
+{
+  "agent": {
+    "metrics_collection_interval": 60,
+    "run_as_user": "root"
+  },
+  "metrics": {
+    "namespace": "webapp/custom",
+    "metrics_collected": {
+      "statsd": {
+        "service_address": ":8125",
+        "metrics_aggregation_interval": 60
+      },
+      "mem": { "measurement": ["mem_used_percent"] },
+      "cpu": { "measurement": ["cpu_usage_user", "cpu_usage_system", "cpu_usage_idle"] }
+    }
+  },
+  "logs": {
+    "logs_collected": {
+      "files": {
+        "collect_list": [
+          {
+            "file_path": "/var/log/webapp.log",
+            "log_group_name": "webapp-logs",
+            "log_stream_name": "{instance_id}"
+          },
+          {
+            "file_path": "/var/log/syslog",
+            "log_group_name": "system-logs",
+            "log_stream_name": "{instance_id}"
+          }
+        ]
+      }
+    }
+  }
+}
+EOF
 
 echo "steps completed successfully"

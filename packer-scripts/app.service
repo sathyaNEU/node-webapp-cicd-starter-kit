@@ -12,7 +12,8 @@ ExecStartPre=/usr/bin/npm run build
 ExecStart=/usr/bin/node /opt/csye6225/webapp/src/index.js
 Restart=always
 RestartSec=10
-StandardOutput=append:/opt/csye6225/webapp/app.log
+StandardOutput=append:/var/log/webapp.log
+StandardError=append:/var/log/webapp.log
 KillMode=process
 TimeoutStopSec=10
 
