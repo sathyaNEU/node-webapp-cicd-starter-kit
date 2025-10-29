@@ -45,6 +45,8 @@ build {
       "sudo mv /home/ubuntu/app.service /etc/systemd/system/app.service",
       "sudo systemctl daemon-reload",
       "sudo systemctl enable app.service",
+      "sudo systemctl enable amazon-cloudwatch-agent.service",
+      "sudo systemctl start amazon-cloudwatch-agent.service",
     ]
   }
 }
