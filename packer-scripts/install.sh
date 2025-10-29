@@ -6,7 +6,12 @@ sudo apt-get update && sudo apt-get upgrade -y
 
 echo "Installing Application Packages..."
 echo "-------------------------------------------------------------------------------------------------------"
-sudo apt-get install -y nodejs npm amazon-cloudwatch-agent
+sudo apt-get install -y nodejs npm 
+
+echo "Installing Amazon CloudWatch Agent..."
+echo "-------------------------------------------------------------------------------------------------------"
+curl -O https://amazoncloudwatch-agent.s3.amazonaws.com/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb
+sudo dpkg -i amazon-cloudwatch-agent.deb
 
 echo "group and user creation"
 echo "-------------------------------------------------------------------------------------------------------"
