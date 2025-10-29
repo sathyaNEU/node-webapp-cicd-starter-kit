@@ -52,16 +52,20 @@ app.use((req, res, next) => {
   const start = Date.now();
   res.on("finish", () => {
     const duration = Date.now() - start;
-    const routeName = req.route?.path?.replace(/[\/:]/g, "_") || "unknown_route";
+    const routePath = req.route?.path?.replace(/[\/:]/g, "_") || "unknown_route";
+    const routeName = `${req.method.toLowerCase()}${routePath}`;
     // Metrics
     statsd.increment(`webapp.api.${routeName}.count`);
     statsd.timing(`webapp.api.${routeName}.latency`, duration);
+
+    // Logging
     const logData = {
       method: req.method,
       endpoint: req.path,
       status: res.statusCode,
       duration,
     };
+
     if (res.statusCode >= 500) {
       logger.error({ ...logData, message: "Internal server error" });
     } else if (res.statusCode >= 400) {
@@ -72,6 +76,7 @@ app.use((req, res, next) => {
   });
   next();
 });
+
 
 app.use((req, res, next) => {
   res.set({
