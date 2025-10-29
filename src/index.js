@@ -3,6 +3,9 @@ dotenv.config();
 import multer from "multer";
 import { S3Client } from "@aws-sdk/client-s3";
 import express from "express";
+import winston from "winston";
+import StatsD from "node-statsd";
+import { timedQuery, timedS3Operation } from "./utils/custom-helper.js";
 import { z } from 'zod';
 import { PrismaClient } from '@prisma/client';
 import { checkConnection, insertHealthCheck, getProductById } from "./utils/prisma-helper.js";
@@ -14,6 +17,12 @@ import {
   productImageParamSchema
 } from "./utils/custom-helper.js";
 const app = express();
+const statsd = new StatsD({ host: "localhost", port: 8125 });
+const logger = winston.createLogger({
+  level: "info",
+  format: winston.format.json(),
+  transports: [new winston.transports.Console()],
+});
 const upload = multer({
   dest: "tmp/",
   fileFilter: (req, file, cb) => {
@@ -40,6 +49,31 @@ app.use(express.json());
 const PORT = process.env.PORT || 3000;
 
 app.use((req, res, next) => {
+  const start = Date.now();
+  res.on("finish", () => {
+    const duration = Date.now() - start;
+    const routeName = req.route?.path?.replace(/[\/:]/g, "_") || "unknown_route";
+    // Metrics
+    statsd.increment(`webapp.api.${routeName}.count`);
+    statsd.timing(`webapp.api.${routeName}.latency`, duration);
+    const logData = {
+      method: req.method,
+      endpoint: req.path,
+      status: res.statusCode,
+      duration,
+    };
+    if (res.statusCode >= 500) {
+      logger.error({ ...logData, message: "Internal server error" });
+    } else if (res.statusCode >= 400) {
+      logger.warn({ ...logData, message: "Client error" });
+    } else {
+      logger.info({ ...logData, message: "Request succeeded" });
+    }
+  });
+  next();
+});
+
+app.use((req, res, next) => {
   res.set({
     'Cache-Control': 'no-cache, no-store, must-revalidate',
     'Pragma': 'no-cache',
@@ -56,11 +90,16 @@ app.all("/healthz", (req, res, next) => {
 app.get("/healthz", async (req, res) => {
   if (payloadCheck(req) || queryCheck(req)) return res.status(400).send();
   try {
-    await checkConnection(prisma);
-    await insertHealthCheck(prisma);
+    await timedQuery(statsd, 'health_check_db_connection', () => checkConnection(prisma));
+    await timedQuery(statsd, 'health_check_db_insert', () => insertHealthCheck(prisma));
     res.status(200).send();
-  } catch (err) {
-    console.error("Health check failed:", err);
+  } catch (error) {
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
     res.status(503).send();
   }
 });
@@ -77,16 +116,23 @@ app.get("/v1/user/:userId", async (req, res) => {
     const { userId } = userParamSchema.parse(req.params);
     const authHeader = req.headers["authorization"];
     const [username, password] = extractCredentials(authHeader);
-    const user = await prisma.users.findUnique({
-      where: {
-        id: userId,
-        username: username.toLowerCase()
-      }
-    });
+    const user = await timedQuery(statsd, 'get_user_by_id_and_username', () =>
+      prisma.users.findUnique({
+        where: {
+          id: userId,
+          username: username.toLowerCase()
+        }
+      }));
     if (!user || !(await verifyPassword(password, user.password))) return res.status(401).send();
     delete user.password;
     return res.status(200).json(user);
   } catch (error) {
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
     if (error instanceof z.ZodError) {
       const errors = JSON.parse(error.message);
       const messages = errors.map(err => err.path[0] + ':' + err.message).join(' | ');
@@ -100,21 +146,29 @@ app.post("/v1/user", async (req, res) => {
   try {
     if (queryCheck(req)) return res.status(400).send();
     const { first_name, last_name, username, password } = userPostSchema.parse(req.body);
-    const existingUser = await prisma.users.findUnique({
-      where: { username }
-    });
+    const existingUser = await timedQuery(statsd, 'get_user_by_username', () =>
+      prisma.users.findUnique({
+        where: { username }
+      }));
     if (existingUser) return res.status(409).json({ error: "Username already exists" });
-    const newUser = await prisma.users.create({
-      data: {
-        first_name,
-        last_name,
-        username,
-        password: await hashPassword(password)
-      }
-    });
+    const newUser = await timedQuery(statsd, 'create_user', async () =>
+      prisma.users.create({
+        data: {
+          first_name,
+          last_name,
+          username,
+          password: await hashPassword(password)
+        }
+      }));
     delete newUser.password;
     res.status(201).json(newUser);
   } catch (error) {
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
     if (error instanceof z.ZodError) {
       const errors = JSON.parse(error.message);
       const messages = errors.map(err => err.path[0] + ':' + err.message).join(' | ');
@@ -132,22 +186,30 @@ app.put("/v1/user/:userId", async (req, res) => {
     const { userId } = userParamSchema.parse(req.params);
     const { first_name, last_name, password } = userPutSchema.parse(req.body);
     const [_username, _password] = extractCredentials(req.headers["authorization"]);
-    const user = await prisma.users.findUnique({
-      where: { id: userId, username: _username.toLowerCase() }
-    });
+    const user = await timedQuery(statsd, 'get_user_by_id_and_username', () =>
+      prisma.users.findUnique({
+        where: { id: userId, username: _username.toLowerCase() }
+      }));
     if (!user || !(await verifyPassword(_password, user?.password))) return res.status(401).send();
     if (user.id !== userId) return res.status(403).send();
-    const updatedUser = await prisma.users.update({
-      where: { id: user.id },
-      data: {
-        first_name,
-        last_name,
-        password: await hashPassword(password)
-      },
-    });
+    const updatedUser = await timedQuery(statsd, 'update_user', async () =>
+      prisma.users.update({
+        where: { id: user.id },
+        data: {
+          first_name,
+          last_name,
+          password: await hashPassword(password)
+        },
+      }));
     delete updatedUser.password;
     return res.status(200).json(updatedUser);
   } catch (error) {
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
     if (error instanceof z.ZodError) {
       const errors = JSON.parse(error.message);
       const messages = errors.map(err => err.path[0] + ':' + err.message).join(' | ');
@@ -168,9 +230,15 @@ app.get("/v1/product/:productId", async (req, res) => {
   try {
     if (payloadCheck(req) || queryCheck(req)) return res.status(400).send();
     const { productId } = productParamSchema.parse(req.params);
-    const product = await getProductById(prisma, productId);
+    const product = await getProductById(statsd, prisma, productId);
     res.status(200).json(product);
   } catch (error) {
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
     if (error.status === 404) return res.status(404).json({ error: error.message });
     if (error instanceof z.ZodError) {
       const errors = JSON.parse(error.message);
@@ -187,22 +255,30 @@ app.post("/v1/product", async (req, res) => {
     if (queryCheck(req)) return res.status(400).send();
     const { name, description, sku, manufacturer, quantity } = productPostSchema.parse(req.body);
     const [username, password] = extractCredentials(req.headers["authorization"]);
-    const user = await prisma.users.findUnique({
-      where: { username: username.toLowerCase() }
-    });
+    const user = await timedQuery(statsd, 'get_user_by_username', () =>
+      prisma.users.findUnique({
+        where: { username: username.toLowerCase() }
+      }));
     if (!user || !(await verifyPassword(password, user.password))) return res.status(401).send();
-    const newProduct = await prisma.products.create({
-      data: {
-        name,
-        description,
-        sku,
-        manufacturer,
-        quantity,
-        owner_user_id: user.id
-      }
-    });
+    const newProduct = await timedQuery(statsd, 'create_product', () =>
+      prisma.products.create({
+        data: {
+          name,
+          description,
+          sku,
+          manufacturer,
+          quantity,
+          owner_user_id: user.id
+        }
+      }));
     return res.status(201).json(newProduct);
   } catch (error) {
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
     if (error instanceof z.ZodError) {
       const errors = JSON.parse(error.message);
       const messages = errors.map(err => err.path[0] + ':' + err.message).join(' | ');
@@ -220,27 +296,35 @@ app.put("/v1/product/:productId", async (req, res) => {
     const { productId } = productParamSchema.parse(req.params);
     const { name, description, sku, manufacturer, quantity } = productPutSchema.parse(req.body);
     const [username, password] = extractCredentials(req.headers["authorization"]);
-    const user = await prisma.users.findUnique({
-      where: { username: username.toLowerCase() }
-    });
+    const user = await timedQuery(statsd, 'get_user_by_username', () =>
+      prisma.users.findUnique({
+        where: { username: username.toLowerCase() }
+      }));
     if (!user || !(await verifyPassword(password, user.password))) return res.status(401).send();
-    const existingProduct = await getProductById(prisma, productId);
+    const existingProduct = await getProductById(statsd, prisma, productId);
     if (existingProduct?.owner_user_id !== user.id) return res.status(403).send();
-    const updatedProduct = await prisma.products.update({
-      where: {
-        id: productId,
-        owner_user_id: user.id
-      },
-      data: {
-        name,
-        description,
-        sku,
-        manufacturer,
-        quantity
-      },
-    });
+    const updatedProduct = await timedQuery(statsd, 'update_product', () =>
+      prisma.products.update({
+        where: {
+          id: productId,
+          owner_user_id: user.id
+        },
+        data: {
+          name,
+          description,
+          sku,
+          manufacturer,
+          quantity
+        },
+      }));
     return res.status(200).json(updatedProduct);
   } catch (error) {
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
     if (error.status === 404) return res.status(404).json({ error: error.message });
     if (error instanceof z.ZodError) {
       const errors = JSON.parse(error.message);
@@ -248,7 +332,6 @@ app.put("/v1/product/:productId", async (req, res) => {
       return res.status(400).json({ error: messages });
     }
     if (error.code === "P2002") return res.status(409).json({ error: "SKU already exists" });
-    console.log(error);
     return res.status(500).send();
   }
 });
@@ -261,23 +344,31 @@ app.patch("/v1/product/:productId", async (req, res) => {
     const { productId } = productParamSchema.parse(req.params);
     const patchData = productPatchSchema.parse(req.body);
     const [username, password] = extractCredentials(req.headers["authorization"]);
-    const user = await prisma.users.findUnique({
-      where: { username: username.toLowerCase() }
-    });
+    const user = await timedQuery(statsd, 'get_user_by_username', () =>
+      prisma.users.findUnique({
+        where: { username: username.toLowerCase() }
+      }));
     if (!user || !(await verifyPassword(password, user.password))) {
       return res.status(401).send();
     }
-    const existingProduct = await getProductById(prisma, productId);
+    const existingProduct = await getProductById(statsd, prisma, productId);
     if (existingProduct?.owner_user_id !== user.id) return res.status(403).send();
-    const updatedProduct = await prisma.products.update({
-      where: {
-        id: productId,
-        owner_user_id: user.id
-      },
-      data: patchData,
-    });
+    const updatedProduct = await timedQuery(statsd, 'patch_product', () =>
+      prisma.products.update({
+        where: {
+          id: productId,
+          owner_user_id: user.id
+        },
+        data: patchData,
+      }));
     return res.status(200).json(updatedProduct);
   } catch (error) {
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
     if (error.status === 404) return res.status(404).json({ error: error.message });
     if (error instanceof z.ZodError) {
       const errors = JSON.parse(error.message);
@@ -295,28 +386,34 @@ app.delete("/v1/product/:productId", async (req, res) => {
     if (payloadCheck(req) || queryCheck(req)) return res.status(400).send();
     const { productId } = productParamSchema.parse(req.params);
     const [username, password] = extractCredentials(req.headers["authorization"]);
-    const user = await prisma.users.findUnique({
-      where: { username: username.toLowerCase() }
-    });
+    const user = await timedQuery(statsd, 'get_user_by_username', () =>
+      prisma.users.findUnique({
+        where: { username: username.toLowerCase() }
+      }));
     if (!user || !(await verifyPassword(password, user.password))) return res.status(401).send();
-    const existingProduct = await prisma.products.findUnique({
-      where: { id: productId }
-    });
+    const existingProduct = await getProductById(statsd, prisma, productId);
     if (!existingProduct) return res.status(404).send();
     if (existingProduct?.owner_user_id !== user.id) return res.status(403).send();
-    const imagesToDelete = await prisma.images.findMany({
-      where: { product_id: productId },
-      select: { id: true, s3_key: true },
-    });
-    await prisma.products.delete({
+    const imagesToDelete = await timedQuery(statsd, 'get_images_by_product_id', () =>
+      prisma.images.findMany({
+        where: { product_id: productId },
+        select: { id: true, s3_key: true },
+      }));
+    await timedQuery(statsd, 'delete_product', () => prisma.products.delete({
       where: {
         id: productId,
         owner_user_id: user.id
       },
-    });
-    for (const image of imagesToDelete) await deleteFromS3(s3Client, image.s3_key);
+    }));
+    for (const image of imagesToDelete) await timedS3Operation(statsd, 'delete_product_image', () => deleteFromS3(s3Client, image.s3_key));
     return res.status(204).send();
   } catch (error) {
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
     if (error instanceof z.ZodError) {
       const errors = JSON.parse(error.message);
       const messages = errors.map(err => err.path[0] + ':' + err.message).join(' | ');
@@ -326,11 +423,6 @@ app.delete("/v1/product/:productId", async (req, res) => {
     return res.status(500).send();
   }
 });
-
-// app.all("/v1/product", (req, res, next) => {
-//   if (!['POST', 'PUT'].includes(req.method)) return res.status(405).send();
-//   next();
-// });
 
 const uploadSingle = (req, res, next) => {
   upload.single("file")(req, res, function (err) {
@@ -350,24 +442,32 @@ app.post("/v1/product/:productId/image", uploadSingle, async (req, res) => {
     if (queryCheck(req)) return res.status(400).send();
     const { productId } = productParamSchema.parse(req.params);
     const [username, password] = extractCredentials(req.headers["authorization"]);
-    const user = await prisma.users.findUnique({
-      where: { username: username.toLowerCase() }
-    });
+    const user = await timedQuery(statsd, 'get_user_by_username', () =>
+      prisma.users.findUnique({
+        where: { username: username.toLowerCase() }
+      }));
     if (!user || !(await verifyPassword(password, user.password))) return res.status(401).send();
-    const existingProduct = await getProductById(prisma, productId);
+    const existingProduct = await getProductById(statsd, prisma, productId);
     if (existingProduct?.owner_user_id !== user.id) return res.status(403).send();
     const file = req.file;
     if (!file) return res.status(400).json({ error: "No file uploaded" });
-    const s3Key = await uploadToS3(s3Client, productId, file.path, file.originalname, file.mimetype);
-    const productImage = await prisma.images.create({
-      data: {
-        product_id: productId,
-        file_name: file.originalname,
-        s3_key: s3Key,
-      }
-    })
+    const s3Key = await timedS3Operation(statsd, 'upload_product_image', () => uploadToS3(s3Client, productId, file.path, file.originalname, file.mimetype));
+    const productImage = await timedQuery(statsd, 'create_product_image', () =>
+      prisma.images.create({
+        data: {
+          product_id: productId,
+          file_name: file.originalname,
+          s3_key: s3Key,
+        }
+      }));
     res.status(201).json(productImage);
   } catch (error) {
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
     if (error.status === 404) return res.status(404).json({ error: error.message });
     if (error instanceof z.ZodError) {
       const errors = JSON.parse(error.message);
@@ -385,24 +485,31 @@ app.delete("/v1/product/:productId/image/:imageId", async (req, res) => {
     if (payloadCheck(req) || queryCheck(req)) return res.status(400).send();
     const { productId, imageId } = productImageParamSchema.parse(req.params);
     const [username, password] = extractCredentials(req.headers["authorization"]);
-    const user = await prisma.users.findUnique({
-      where: { username: username.toLowerCase() }
-    });
+    const user = await timedQuery(statsd, 'get_user_by_username', () =>
+      prisma.users.findUnique({
+        where: { username: username.toLowerCase() }
+      }));
     if (!user || !(await verifyPassword(password, user.password))) return res.status(401).send();
-    const existingProduct = await getProductById(prisma, productId);
+    const existingProduct = await getProductById(statsd, prisma, productId);
     if (existingProduct?.owner_user_id !== user.id) return res.status(403).send();
-    const productImage = await prisma.images.delete({
-      where: {
-        id: imageId,
-        product_id: productId,
-      }
-    })
+    const productImage = await timedQuery(statsd, 'delete_product_image', () =>
+      prisma.images.delete({
+        where: {
+          id: imageId,
+          product_id: productId,
+        }
+      }));
     const s3Key = productImage.s3_key;
-    const isDeleted = await deleteFromS3(s3Client, s3Key);
+    const isDeleted = await timedS3Operation(statsd, 'delete_product_image_from_s3', () => deleteFromS3(s3Client, s3Key));
     if (!isDeleted) return res.status(500).json({ error: "Failed to delete file from S3" });
     res.status(204).send();
   } catch (error) {
-    console.log(error);
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
     if (error.status === 404) return res.status(404).json({ error: error.message });
     if (error instanceof z.ZodError) {
       const errors = JSON.parse(error.message);
@@ -418,12 +525,19 @@ app.get("/v1/product/:productId/image", async (req, res) => {
   try {
     if (payloadCheck(req) || queryCheck(req)) return res.status(400).send();
     const { productId } = productParamSchema.parse(req.params);
-    await getProductById(prisma, productId);
-    const productImages = await prisma.images.findMany({
-      where: { product_id: productId }
-    });
+    await getProductById(statsd, prisma, productId);
+    const productImages = await timedQuery(statsd, 'get_images_by_product_id', () =>
+      prisma.images.findMany({
+        where: { product_id: productId }
+      }));
     res.status(200).send(productImages);
   } catch (error) {
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
     if (error.status === 404) return res.status(404).json({ error: error.message });
     if (error instanceof z.ZodError) {
       const errors = JSON.parse(error.message);

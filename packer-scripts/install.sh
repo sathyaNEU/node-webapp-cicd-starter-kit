@@ -34,11 +34,10 @@ echo "access + ownership on /opt/csye6225 to appusr"
 sudo chown -R appusr:csye6225 /opt/csye6225/webapp
 sudo chmod -R 750 /opt/csye6225/webapp
 
-echo "-------------------------------------------------------------------------------------------------------"
-echo "Setting up CloudWatch Agent configuration..."
-
-sudo mkdir -p /opt/aws/amazon-cloudwatch-agent/bin
-cat <<'EOF' | sudo tee /opt/aws/amazon-cloudwatch-agent/bin/config.json > /dev/null
+echo "---------------------------------------------"
+echo "Configure CloudWatch Agent"
+sudo mkdir -p /opt/aws/amazon-cloudwatch-agent/etc
+sudo tee /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json > /dev/null <<'EOF'
 {
   "agent": {
     "metrics_collection_interval": 60,
@@ -75,5 +74,19 @@ cat <<'EOF' | sudo tee /opt/aws/amazon-cloudwatch-agent/bin/config.json > /dev/n
   }
 }
 EOF
+
+sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -s
+
+# Enable CloudWatch Agent to start on boot
+sudo systemctl enable amazon-cloudwatch-agent.service
+
+# Deploy your Node.js systemd service
+sudo mv /home/ubuntu/app.service /etc/systemd/system/app.service
+sudo systemctl daemon-reload
+sudo systemctl enable app.service
+
+# Start services
+sudo systemctl start amazon-cloudwatch-agent.service
+sudo systemctl start app.service
 
 echo "steps completed successfully"

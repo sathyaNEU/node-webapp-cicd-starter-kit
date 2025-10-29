@@ -1,8 +1,9 @@
+import { timedQuery } from "./custom-helper.js";
+
 export async function checkConnection(prismaClient) {
   try {
     await prismaClient.$connect();
   } catch (err) {
-    console.error("Database connection failed:", err);
     throw new Error("DB_UNAVAILABLE");
   }
 }
@@ -14,20 +15,19 @@ export async function insertHealthCheck(prismaClient) {
     });
     console.log("insert response", inserted);
     if (!inserted?.id) {
-      console.error("Health check insert did not return an ID");
       throw new Error("DB_UNAVAILABLE");
     }
     return inserted; // Return the result instead of recursion
   } catch (err) {
-    console.error("Health check insert failed:", err);
     throw new Error("DB_UNAVAILABLE");
   }
 }
 
-export async function getProductById(prismaClient, productId) {
-  const product = await prismaClient.products.findUnique({
+export async function getProductById(statsd, prismaClient, productId) {
+  const product = await timedQuery(statsd, 'get_product_by_id', () =>
+  prismaClient.products.findUnique({
     where: { id: productId },
-  });
+  }));
   if (!product) {
     const error = new Error("Product not found");
     error.status = 404;
