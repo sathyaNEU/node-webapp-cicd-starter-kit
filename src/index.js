@@ -414,6 +414,7 @@ app.delete("/v1/product/:productId", async (req, res) => {
       endpoint: req.path,
       method: req.method
     });
+    if (error.status === 404) return res.status(404).json({ error: error.message });
     if (error instanceof z.ZodError) {
       const errors = JSON.parse(error.message);
       const messages = errors.map(err => err.path[0] + ':' + err.message).join(' | ');
