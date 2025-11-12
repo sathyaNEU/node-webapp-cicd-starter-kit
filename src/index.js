@@ -10,13 +10,16 @@ import { z } from 'zod';
 import { PrismaClient } from '@prisma/client';
 import { checkConnection, insertHealthCheck, getProductById } from "./utils/prisma-helper.js";
 import { uploadToS3, deleteFromS3 } from "./utils/s3.js";
+import { SNSClient, PublishCommand } from "@aws-sdk/client-sns";
 import {
   headerCheck, payloadCheck, userParamSchema, productParamSchema,
   extractCredentials, queryCheck, hashPassword, verifyPassword, productPutSchema,
   productPatchSchema, productPostSchema, userPostSchema, userPutSchema,
-  productImageParamSchema
+  productImageParamSchema, userAccountValidateQuerySchema, usernameQuerySchema
 } from "./utils/custom-helper.js";
+import path from 'path';
 const app = express();
+const snsClient = new SNSClient({ region: process.env.AWS_REGION});
 const statsd = new StatsD({ host: "localhost", port: 8125 });
 const logger = winston.createLogger({
   level: "info",
@@ -114,6 +117,77 @@ app.all("/v1/user", (req, res, next) => {
   next();
 });
 
+app.get("/v1/user/lookup", async (req, res) => {
+  try {
+    if (payloadCheck(req)) return res.status(400).send();
+    const { username } = usernameQuerySchema.parse(req.query);
+    const user = await timedQuery(statsd, 'get_user_by_username', () =>
+      prisma.users.findUnique({
+        where: { username: username.toLowerCase() }
+      }));
+    if (!user) return res.status(404).send()
+    return res.status(200).send({is_email_sent:1})
+  } catch (error) {
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
+    if (error instanceof z.ZodError) {
+      const errors = JSON.parse(error.message);
+      const messages = errors.map(err => err.path[0] + ':' + err.message).join(' | ');
+      return res.status(400).json({ error: messages });
+    }
+    if (error.code === "P2025") return res.status(404).send();
+    return res.status(500).send();
+  }
+});
+
+app.get("/v1/user/validate", async (req, res) => {
+  try {
+    if (payloadCheck(req)) return res.status(400).send();
+    const { username, token } = userAccountValidateQuerySchema.parse(req.query);
+    const user = await timedQuery(statsd, 'get_user_by_username', () =>
+      prisma.users.findUnique({
+        where: { username: username.toLowerCase() }
+      }));
+    if (!user) return res.status(404).sendFile(path.join(process.cwd(), "public", "verification-error.html"));
+    const createdAt = new Date(user.account_created);
+    const estOffset = 5;
+    const utcAccountCreated = new Date(createdAt.getTime() + estOffset * 60 * 60 * 1000);
+    const now = new Date();
+    const diffSeconds = (now - utcAccountCreated) / 1000;
+    if (user.token == token && diffSeconds <= 120) {
+      const updatedUser = await timedQuery(statsd, 'patch_user', async () =>
+        prisma.users.update({
+          where: { id: user.id },
+          data: { validated: 1 },
+        }));
+      delete updatedUser.password;
+      delete updatedUser.token;
+      return res.status(200).sendFile(path.join(process.cwd(), "public", "verification-success.html"));
+    }
+    else if (user.token == token && diffSeconds > 120) return res.status(403).sendFile(path.join(process.cwd(), "public", "verification-duplicate.html"));
+    else
+      return res.status(403).sendFile(path.join(process.cwd(), "public", "verification-error.html"));
+  } catch (error) {
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
+    if (error instanceof z.ZodError) {
+      const errors = JSON.parse(error.message);
+      const messages = errors.map(err => err.path[0] + ':' + err.message).join(' | ');
+      return res.status(400).json({ error: messages });
+    }
+    if (error.code === "P2025") return res.status(404).send();
+    return res.status(500).send();
+  }
+});
+
 app.get("/v1/user/:userId", async (req, res) => {
   try {
     if (!headerCheck(req)) return res.status(401).send();
@@ -129,7 +203,9 @@ app.get("/v1/user/:userId", async (req, res) => {
         }
       }));
     if (!user || !(await verifyPassword(password, user.password))) return res.status(401).send();
+    if (!user.validated) return res.status(403).send();
     delete user.password;
+    delete user.token;
     return res.status(200).json(user);
   } catch (error) {
     logger.error("Error processing request", {
@@ -151,11 +227,14 @@ app.post("/v1/user", async (req, res) => {
   try {
     if (queryCheck(req)) return res.status(400).send();
     const { first_name, last_name, username, password } = userPostSchema.parse(req.body);
+    
     const existingUser = await timedQuery(statsd, 'get_user_by_username', () =>
       prisma.users.findUnique({
         where: { username }
       }));
+    
     if (existingUser) return res.status(409).json({ error: "Username already exists" });
+    
     const newUser = await timedQuery(statsd, 'create_user', async () =>
       prisma.users.create({
         data: {
@@ -165,8 +244,50 @@ app.post("/v1/user", async (req, res) => {
           password: await hashPassword(password)
         }
       }));
+    
+    // Fetch the user with the auto-generated token
+    const userWithToken = await timedQuery(statsd, 'get_user_with_token', () =>
+      prisma.users.findUnique({
+        where: { id: newUser.id },
+        select: { 
+          token: true,
+          username: true 
+        }
+      }));
+    const token = userWithToken.token
+    const env = process.env.ENVIRONMENT
+    let APP_URL;
+    if (env == 'local') { APP_URL=`http://localhost:${PORT}`;}
+    else if (env == 'dev') { APP_URL=`https://${env}.1by0.me`;}
+    else { APP_URL=`https://${env}.1by0.me`;}
+    console.log(APP_URL)
+    // Construct verification link
+    const verify_link = `${APP_URL}/v1/user/validate?username=${username}&token=${token}`;
+    // Publish to SNS
+    try {
+      const snsMessage = {
+        email: username,
+        verify_link: verify_link
+      };
+      
+      const publishCommand = new PublishCommand({
+        TopicArn: process.env.SNS_TOPIC_ARN,
+        Message: JSON.stringify(snsMessage),
+        Subject: "Email Verification"
+      });
+      
+      await snsClient.send(publishCommand);
+      logger.info("Verification email queued", { email: userWithToken.username });
+    } catch (snsError) {
+      logger.error("Failed to publish to SNS", { 
+        error: snsError.message,
+        email: userWithToken.username 
+      });
+    }
+    
     delete newUser.password;
     res.status(201).json(newUser);
+    
   } catch (error) {
     logger.error("Error processing request", {
       error: error.message,
@@ -179,7 +300,6 @@ app.post("/v1/user", async (req, res) => {
       const messages = errors.map(err => err.path[0] + ':' + err.message).join(' | ');
       return res.status(400).json({ error: messages });
     }
-    if (error.code === "P2002") return res.status(409).json({ error: "Username already exists" });
     return res.status(500).send();
   }
 });
@@ -196,7 +316,7 @@ app.put("/v1/user/:userId", async (req, res) => {
         where: { id: userId, username: _username.toLowerCase() }
       }));
     if (!user || !(await verifyPassword(_password, user?.password))) return res.status(401).send();
-    if (user.id !== userId) return res.status(403).send();
+    if (user.id !== userId || !user.validated) return res.status(403).send();
     const updatedUser = await timedQuery(statsd, 'update_user', async () =>
       prisma.users.update({
         where: { id: user.id },
@@ -207,6 +327,7 @@ app.put("/v1/user/:userId", async (req, res) => {
         },
       }));
     delete updatedUser.password;
+    delete updatedUser.token;
     return res.status(200).json(updatedUser);
   } catch (error) {
     logger.error("Error processing request", {
@@ -265,6 +386,7 @@ app.post("/v1/product", async (req, res) => {
         where: { username: username.toLowerCase() }
       }));
     if (!user || !(await verifyPassword(password, user.password))) return res.status(401).send();
+    if (!user.validated) return res.status(403).send();
     const newProduct = await timedQuery(statsd, 'create_product', () =>
       prisma.products.create({
         data: {
@@ -307,7 +429,7 @@ app.put("/v1/product/:productId", async (req, res) => {
       }));
     if (!user || !(await verifyPassword(password, user.password))) return res.status(401).send();
     const existingProduct = await getProductById(statsd, prisma, productId);
-    if (existingProduct?.owner_user_id !== user.id) return res.status(403).send();
+    if (existingProduct?.owner_user_id !== user.id || !user.validated) return res.status(403).send();
     const updatedProduct = await timedQuery(statsd, 'update_product', () =>
       prisma.products.update({
         where: {
@@ -357,7 +479,7 @@ app.patch("/v1/product/:productId", async (req, res) => {
       return res.status(401).send();
     }
     const existingProduct = await getProductById(statsd, prisma, productId);
-    if (existingProduct?.owner_user_id !== user.id) return res.status(403).send();
+    if (existingProduct?.owner_user_id !== user.id || !user.validated) return res.status(403).send();
     const updatedProduct = await timedQuery(statsd, 'patch_product', () =>
       prisma.products.update({
         where: {
@@ -398,7 +520,7 @@ app.delete("/v1/product/:productId", async (req, res) => {
     if (!user || !(await verifyPassword(password, user.password))) return res.status(401).send();
     const existingProduct = await getProductById(statsd, prisma, productId);
     if (!existingProduct) return res.status(404).send();
-    if (existingProduct?.owner_user_id !== user.id) return res.status(403).send();
+    if (existingProduct?.owner_user_id !== user.id || !user.validated) return res.status(403).send();
     const imagesToDelete = await timedQuery(statsd, 'get_images_by_product_id', () =>
       prisma.images.findMany({
         where: { product_id: productId },
@@ -454,7 +576,7 @@ app.post("/v1/product/:productId/image", uploadSingle, async (req, res) => {
       }));
     if (!user || !(await verifyPassword(password, user.password))) return res.status(401).send();
     const existingProduct = await getProductById(statsd, prisma, productId);
-    if (existingProduct?.owner_user_id !== user.id) return res.status(403).send();
+    if (existingProduct?.owner_user_id !== user.id || !user.validated) return res.status(403).send();
     const file = req.file;
     if (!file) return res.status(400).json({ error: "No file uploaded" });
     const s3Key = await timedS3Operation(statsd, 'upload_product_image', () => uploadToS3(s3Client, productId, file.path, file.originalname, file.mimetype));
@@ -497,7 +619,7 @@ app.delete("/v1/product/:productId/image/:imageId", async (req, res) => {
       }));
     if (!user || !(await verifyPassword(password, user.password))) return res.status(401).send();
     const existingProduct = await getProductById(statsd, prisma, productId);
-    if (existingProduct?.owner_user_id !== user.id) return res.status(403).send();
+    if (existingProduct?.owner_user_id !== user.id || !user.validated) return res.status(403).send();
     const productImage = await timedQuery(statsd, 'delete_product_image', () =>
       prisma.images.delete({
         where: {

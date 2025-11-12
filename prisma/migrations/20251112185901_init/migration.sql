@@ -13,6 +13,8 @@ CREATE TABLE "app_schema"."users" (
     "last_name" TEXT NOT NULL,
     "password" TEXT NOT NULL,
     "username" TEXT NOT NULL,
+    "token" TEXT NOT NULL,
+    "validated" INTEGER NOT NULL DEFAULT 0,
     "account_created" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "account_updated" TIMESTAMP(3) NOT NULL,
 

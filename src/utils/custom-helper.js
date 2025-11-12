@@ -1,6 +1,6 @@
 import validator from "validator";
 import bcrypt from "bcrypt";
-import {z} from "zod";
+import { z } from "zod";
 
 const textWithSpecialChars = /^[\x20-\x7E\s]*$/; // Printable ASCII + whitespace
 
@@ -17,6 +17,14 @@ export const productImageParamSchema = z.object({
   imageId: z.string().transform((val) => parseInt(val, 10)).pipe(z.number().int().min(0)),
 }).strict();
 
+export const userAccountValidateQuerySchema = z.object({
+  username: z.string(),
+  token: z.string()
+}).strict();
+
+export const usernameQuerySchema = z.object({
+  username: z.string()
+}).strict();
 
 export const productPostSchema = z.object({
   name: z.string().trim().toLowerCase().regex(/^[a-zA-Z0-9\s]+$/), // Keep restrictive for names
@@ -77,15 +85,15 @@ export async function verifyPassword(password, hash) {
 export function isValidAlpha(name) {
   name = name || '';
   return validator.isAlpha(name.replace(/[\s'-]/g, ""), "en-US") &&
-         name?.length >= 2 &&
-         name?.length <= 50;
+    name?.length >= 2 &&
+    name?.length <= 50;
 }
 
 export function isValidAlphanumeric(name) {
   name = name || '';
   return validator.isAlphanumeric(name.replace(/[\s'-]/g, ""), "en-US") &&
-         name?.length >= 2 &&
-         name?.length <= 50;
+    name?.length >= 2 &&
+    name?.length <= 50;
 }
 
 export function isValidPassword(password) {
@@ -106,15 +114,15 @@ export function extractCredentials(authHeader) {
 
 export function headerCheck(req) {
   const authHeader = req.headers["authorization"];
-    if (!authHeader || !authHeader.startsWith("Basic ")) {
-      return false;
-    }
-    return true;
+  if (!authHeader || !authHeader.startsWith("Basic ")) {
+    return false;
+  }
+  return true;
 }
 
 export function payloadCheck(req) {
-    if (req.body && Object.keys(req.body).length > 0) {
-      return true;
+  if (req.body && Object.keys(req.body).length > 0) {
+    return true;
   }
   return false;
 }

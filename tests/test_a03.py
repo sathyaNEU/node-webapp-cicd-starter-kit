@@ -71,6 +71,7 @@ def test_create_new_user(user_payload):
     data = resp.json()
     if 'id' in data:
         user_payload['id'] = data['id']
+    requests.get(f"{BASE_URL}/v1/user/validate?username={user_payload['username']}&token={data['token']}")
     assert resp.status_code == 201 and is_all_headers_present(resp) and validate_response_model(data, UserResponse)
     
 def test_create_new_user_1(user_payload_1):
@@ -78,6 +79,7 @@ def test_create_new_user_1(user_payload_1):
     data = resp.json()
     if 'id' in data:
         user_payload_1['id'] = data['id']
+    requests.get(f"{BASE_URL}/v1/user/validate?username={user_payload_1['username']}&token={data['token']}")
     assert resp.status_code == 201 and is_all_headers_present(resp) and validate_response_model(data, UserResponse)
     
 def test_user_conflict(user_payload):

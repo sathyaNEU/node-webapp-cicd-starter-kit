@@ -20,6 +20,8 @@ model users {
   last_name       String
   password        String
   username        String      @unique
+  token           String      @default(uuid())
+  validated       Int         @default(0)
   account_created DateTime    @default(now())
   account_updated DateTime    @updatedAt
   rel_products    products[]   
