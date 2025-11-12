@@ -15,6 +15,7 @@ CREATE TABLE "app_schema"."users" (
     "username" TEXT NOT NULL,
     "token" TEXT NOT NULL,
     "validated" INTEGER NOT NULL DEFAULT 0,
+    "is_email_sent" INTEGER NOT NULL DEFAULT 0,
     "account_created" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "account_updated" TIMESTAMP(3) NOT NULL,
 

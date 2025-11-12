@@ -71,6 +71,11 @@ export const userPutSchema = z.object({
     })
 }).strict();
 
+export const userPatchSchema = z.object({
+  username: z.string().email().toLowerCase(),
+}).refine(data => Object.keys(data).length > 0, {
+  message: "At least one field is required"
+}).strict();
 
 export async function hashPassword(password) {
   const rounds = 10;

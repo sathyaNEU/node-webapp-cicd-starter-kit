@@ -15,7 +15,7 @@ import {
   headerCheck, payloadCheck, userParamSchema, productParamSchema,
   extractCredentials, queryCheck, hashPassword, verifyPassword, productPutSchema,
   productPatchSchema, productPostSchema, userPostSchema, userPutSchema,
-  productImageParamSchema, userAccountValidateQuerySchema, usernameQuerySchema
+  productImageParamSchema, userAccountValidateQuerySchema, usernameQuerySchema, userPatchSchema
 } from "./utils/custom-helper.js";
 import path from 'path';
 const app = express();
@@ -113,7 +113,7 @@ app.get("/healthz", async (req, res) => {
 });
 
 app.all("/v1/user", (req, res, next) => {
-  if (!['POST', 'PUT'].includes(req.method)) return res.status(405).send();
+  if (!['POST', 'PUT', 'PATCH'].includes(req.method)) return res.status(405).send();
   next();
 });
 
@@ -125,8 +125,8 @@ app.get("/v1/user/lookup", async (req, res) => {
       prisma.users.findUnique({
         where: { username: username.toLowerCase() }
       }));
-    if (!user) return res.status(404).send()
-    return res.status(200).send({is_email_sent:1})
+    if (!user) return res.status(200).send({is_email_sent:-1})
+    return res.status(200).send({is_email_sent:user.is_email_sent})
   } catch (error) {
     logger.error("Error processing request", {
       error: error.message,
@@ -219,6 +219,42 @@ app.get("/v1/user/:userId", async (req, res) => {
       const messages = errors.map(err => err.path[0] + ':' + err.message).join(' | ');
       return res.status(400).json({ error: messages });
     }
+    return res.status(500).send();
+  }
+});
+
+app.patch("/v1/user", async (req, res) => {
+  try {
+    if (!headerCheck(req)) return res.status(401).send();
+    if (queryCheck(req)) return res.status(400).send();
+    const [_username, _password] = extractCredentials(req.headers["authorization"]);
+    const user = await timedQuery(statsd, 'get_user_by_username', () =>
+      prisma.users.findUnique({
+        where: { username: _username.toLowerCase() }
+      }));
+    if (!user || (_password!=process.env.AUTH_APP_TOKEN)) return res.status(401).send();
+    const updatedUser = await timedQuery(statsd, 'update_user', async () =>
+      prisma.users.update({
+        where: { id: user.id },
+        data: { is_email_sent: 1},
+      }));
+    delete updatedUser.password;
+    delete updatedUser.token;
+    return res.status(200).json(updatedUser);
+  } catch (error) {
+    logger.error("Error processing request", {
+      error: error.message,
+      stack: error.stack,
+      endpoint: req.path,
+      method: req.method
+    });
+    if (error instanceof z.ZodError) {
+      const errors = JSON.parse(error.message);
+      const messages = errors.map(err => err.path[0] + ':' + err.message).join(' | ');
+      return res.status(400).json({ error: messages });
+    }
+    if (error.code === "P2002") return res.status(409).json({ error: "username already exists" });
+    if (error.code === "P2025") return res.status(404).send();
     return res.status(500).send();
   }
 });
