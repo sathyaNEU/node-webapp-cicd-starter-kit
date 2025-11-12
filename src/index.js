@@ -166,11 +166,11 @@ app.get("/v1/user/validate", async (req, res) => {
         }));
       delete updatedUser.password;
       delete updatedUser.token;
-      return res.status(200).sendFile(path.join(process.cwd(), "public", "verification-success.html"));
+      return res.status(200).send({status:"validated"});
     }
-    else if (user.token == token && diffSeconds > 120) return res.status(403).sendFile(path.join(process.cwd(), "public", "verification-duplicate.html"));
+    else if (user.token == token && diffSeconds > 120) return res.status(403).send({status:"already validated"});
     else
-      return res.status(403).sendFile(path.join(process.cwd(), "public", "verification-error.html"));
+      return res.status(403).send({status:"expired/invalid or cannot be validated"});
   } catch (error) {
     logger.error("Error processing request", {
       error: error.message,
