@@ -283,7 +283,6 @@ app.post("/v1/user", async (req, res) => {
         error: snsError.message,
         email: userWithToken.username 
       });
-      // Don't fail the user creation if SNS fails
     }
     
     delete newUser.password;
