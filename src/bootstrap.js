@@ -2,7 +2,7 @@ import pg from "pg";
 import dotenv from "dotenv";
 dotenv.config();
 
-const useSSL = !["dev", "test"].includes(process.env.ENVIRONMENT);
+const useSSL = !["dev", "test", "local"].includes(process.env.ENVIRONMENT);
 
 async function createUserIfNotExists() {
   const admin = new pg.Client({
