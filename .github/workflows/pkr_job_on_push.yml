@@ -53,4 +53,8 @@ jobs:
     uses: ./.github/workflows/rolling_update.yml
     with:
       environment: ${{ vars.USE_ENVIRONMENT }}
-      secrets: inherit
+    secrets:
+      DEMO_AWS_ACCESS_KEY_ID: ${{ secrets.DEMO_AWS_ACCESS_KEY_ID }}
+      DEMO_AWS_SECRET_ACCESS_KEY: ${{ secrets.DEMO_AWS_SECRET_ACCESS_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
