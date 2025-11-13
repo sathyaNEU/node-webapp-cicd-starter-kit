@@ -152,12 +152,12 @@ app.get("/v1/user/validate", async (req, res) => {
       prisma.users.findUnique({
         where: { username: username.toLowerCase() }
       }));
-    if (!user) return res.status(404).sendFile(path.join(process.cwd(), "public", "verification-error.html"));
-    const createdAt = new Date(user.account_created);
-    const estOffset = 5;
-    const utcAccountCreated = new Date(createdAt.getTime() + estOffset * 60 * 60 * 1000);
+    if (!user) return res.status(404).send();
+    const accountCreatedUtc  = new Date(user.account_created);
     const now = new Date();
-    const diffSeconds = (now - utcAccountCreated) / 1000;
+    const diffSeconds = (now - accountCreatedUtc) / 1000;
+    console.log(diffSeconds)
+    if (user.validated==1) return res.status(200).send({status:"already verified"}); 
     if (user.token == token && diffSeconds <= 120) {
       const updatedUser = await timedQuery(statsd, 'patch_user', async () =>
         prisma.users.update({
@@ -166,11 +166,10 @@ app.get("/v1/user/validate", async (req, res) => {
         }));
       delete updatedUser.password;
       delete updatedUser.token;
-      return res.status(200).send({status:"validated"});
+      return res.status(200).send({status:"verified"});
     }
-    else if (user.token == token && diffSeconds > 120) return res.status(403).send({status:"already validated"});
     else
-      return res.status(403).send({status:"expired/invalid or cannot be validated"});
+      return res.status(403).send({status:"expired/invalid or cannot be verified"});
   } catch (error) {
     logger.error("Error processing request", {
       error: error.message,
