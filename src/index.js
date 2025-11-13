@@ -41,7 +41,7 @@ const upload = multer({
 const prisma = new PrismaClient();
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
-  ...(["dev", "test"].includes(process.env.ENVIRONMENT) && {
+  ...(["local", "test"].includes(process.env.ENVIRONMENT) && {
     credentials: {
       accessKeyId: process.env.AWS_ACCESS_KEY_ID,
       secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
