@@ -4,9 +4,12 @@ echo "Updating system packages ..."
 echo "-------------------------------------------------------------------------------------------------------"
 sudo apt-get update && sudo apt-get upgrade -y
 
-echo "Installing Application Packages..."
+echo "Installing Packages..."
 echo "-------------------------------------------------------------------------------------------------------"
-sudo apt-get install -y nodejs npm 
+sudo apt-get install -y nodejs npm unzip
+curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+unzip awscliv2.zip
+sudo ./aws/install
 
 echo "Installing Amazon CloudWatch Agent..."
 echo "-------------------------------------------------------------------------------------------------------"
