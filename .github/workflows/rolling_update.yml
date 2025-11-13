@@ -7,10 +7,21 @@ on:
         required: true
         type: string
         description: 'Environment to deploy to (demo, prod, etc.)'
+    secrets:
+      DEMO_AWS_ACCESS_KEY_ID:
+        required: false
+      DEMO_AWS_SECRET_ACCESS_KEY:
+        required: false
+      AWS_ACCESS_KEY_ID:
+        required: false
+      AWS_SECRET_ACCESS_KEY:
+        required: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+
     steps:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -38,7 +49,6 @@ jobs:
             --query "LaunchTemplates[0].LaunchTemplateId" \
             --output text)
           
-          # Get the full launch template data from latest version
           aws ec2 describe-launch-template-versions \
             --launch-template-id $LT_ID \
             --versions '$Latest' \
@@ -52,7 +62,6 @@ jobs:
         run: |
           LT_ID="${{ steps.lt-config.outputs.lt_id }}"
           
-          # Update only the ImageId in the JSON
           jq --arg ami "${{ steps.fetch-ami.outputs.ami_id }}" \
             '.ImageId = $ami' lt-data.json > new-lt-data.json
           
