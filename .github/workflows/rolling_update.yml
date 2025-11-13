@@ -1,0 +1,116 @@
+name: Rolling Update
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+        description: 'Environment to deploy to (demo, prod, etc.)'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Fetch latest AMI ID
+        id: fetch-ami
+        run: |
+          AMI_ID=$(aws ec2 describe-images \
+            --filters "Name=name,Values=webapp-*" \
+            --query 'sort_by(Images, &CreationDate)[-1].ImageId' \
+            --output text)
+          
+          echo "ami_id=$AMI_ID" >> $GITHUB_OUTPUT
+          echo "Latest AMI: $AMI_ID"
+
+      - name: Get current Launch Template configuration
+        id: lt-config
+        run: |
+          LT_ID=$(aws ec2 describe-launch-templates \
+            --filters "Name=tag:Environment,Values=${{ vars.ENVIRONMENT }}" \
+            --query "LaunchTemplates[0].LaunchTemplateId" \
+            --output text)
+          
+          # Get the full launch template data from latest version
+          aws ec2 describe-launch-template-versions \
+            --launch-template-id $LT_ID \
+            --versions '$Latest' \
+            --query 'LaunchTemplateVersions[0].LaunchTemplateData' \
+            --output json > lt-data.json
+          
+          echo "lt_id=$LT_ID" >> $GITHUB_OUTPUT
+
+      - name: Create new Launch Template version
+        id: lt-version
+        run: |
+          LT_ID="${{ steps.lt-config.outputs.lt_id }}"
+          
+          # Update only the ImageId in the JSON
+          jq --arg ami "${{ steps.fetch-ami.outputs.ami_id }}" \
+            '.ImageId = $ami' lt-data.json > new-lt-data.json
+          
+          NEW_VERSION=$(aws ec2 create-launch-template-version \
+            --launch-template-id $LT_ID \
+            --launch-template-data file://new-lt-data.json \
+            --query 'LaunchTemplateVersion.VersionNumber' \
+            --output text)
+          
+          echo "lt_version=$NEW_VERSION" >> $GITHUB_OUTPUT
+          echo "lt_id=$LT_ID" >> $GITHUB_OUTPUT
+          echo "Created Launch Template version $NEW_VERSION with AMI ${{ steps.fetch-ami.outputs.ami_id }}"
+
+      - name: Update Auto Scaling Group to use latest Launch Template
+        run: |
+          ASG_NAME="${{ vars.ENVIRONMENT }}-app-asg"
+          aws autoscaling update-auto-scaling-group \
+            --auto-scaling-group-name $ASG_NAME \
+            --launch-template LaunchTemplateId=${{ steps.lt-version.outputs.lt_id }},Version='$Latest'
+          
+          echo "Updated ASG $ASG_NAME to use Launch Template version ${{ steps.lt-version.outputs.lt_version }}"
+
+      - name: Start Instance Refresh
+        id: instance-refresh
+        run: |
+          ASG_NAME="${{ vars.ENVIRONMENT }}-app-asg"
+          REFRESH_ID=$(aws autoscaling start-instance-refresh \
+            --auto-scaling-group-name $ASG_NAME \
+            --preferences '{"MinHealthyPercentage":50,"InstanceWarmup":300}' \
+            --query 'InstanceRefreshId' \
+            --output text)
+          
+          echo "refresh_id=$REFRESH_ID" >> $GITHUB_OUTPUT
+          echo "Started instance refresh: $REFRESH_ID"
+
+      - name: Wait for Instance Refresh to complete
+        run: |
+          ASG_NAME="${{ vars.ENVIRONMENT }}-app-asg"
+          REFRESH_ID="${{ steps.instance-refresh.outputs.refresh_id }}"
+          
+          echo "Waiting for instance refresh to complete..."
+          while true; do
+            STATUS=$(aws autoscaling describe-instance-refreshes \
+              --auto-scaling-group-name $ASG_NAME \
+              --instance-refresh-ids $REFRESH_ID \
+              --query 'InstanceRefreshes[0].Status' \
+              --output text)
+            
+            echo "Current status: $STATUS"
+            
+            if [ "$STATUS" = "Successful" ]; then
+              echo "Instance refresh completed successfully"
+              exit 0
+            elif [ "$STATUS" = "Failed" ] || [ "$STATUS" = "Cancelled" ]; then
+              echo "Instance refresh failed with status: $STATUS"
+              exit 1
+            fi
+            
+            sleep 30
+          done

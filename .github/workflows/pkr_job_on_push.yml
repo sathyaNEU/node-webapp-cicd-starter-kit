@@ -48,3 +48,8 @@ jobs:
         working-directory: packer-scripts
         run: packer build webapp.pkr.hcl
 
+  deploy-to-demo:
+    needs: packer-build
+    uses: ./.github/workflows/rolling-update.yml
+    with:
+      environment: ${{ vars.USE_ENVIRONMENT }}
