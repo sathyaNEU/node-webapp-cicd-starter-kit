@@ -50,6 +50,6 @@ jobs:
 
   deploy-to-demo:
     needs: packer-build
-    uses: ./.github/workflows/rolling-update.yml
+    uses: ./.github/workflows/rolling_update.yml
     with:
       environment: ${{ vars.USE_ENVIRONMENT }}
