@@ -3,31 +3,22 @@ name: Rolling Update
 on:
   workflow_call:
     inputs:
-      environment:
+      env:
         required: true
         type: string
         description: 'Environment to deploy to (demo, prod, etc.)'
-    secrets:
-      DEMO_AWS_ACCESS_KEY_ID:
-        required: false
-      DEMO_AWS_SECRET_ACCESS_KEY:
-        required: false
-      AWS_ACCESS_KEY_ID:
-        required: false
-      AWS_SECRET_ACCESS_KEY:
-        required: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
+    environment: ${{ inputs.env }}
 
     steps:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ inputs.environment == 'demo' && secrets.DEMO_AWS_ACCESS_KEY_ID || secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ inputs.environment == 'demo' && secrets.DEMO_AWS_SECRET_ACCESS_KEY || secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ vars.AWS_REGION }}
 
       - name: Fetch latest AMI ID
@@ -44,17 +35,19 @@ jobs:
       - name: Get current Launch Template configuration
         id: lt-config
         run: |
+          LT_NAME="${{ vars.ENVIRONMENT }}-app-lt"
+
           LT_ID=$(aws ec2 describe-launch-templates \
-            --filters "Name=tag:Environment,Values=${{ vars.ENVIRONMENT }}" \
+            --filters "Name=launch-template-name,Values=$LT_NAME" \
             --query "LaunchTemplates[0].LaunchTemplateId" \
             --output text)
-          
+
           aws ec2 describe-launch-template-versions \
             --launch-template-id $LT_ID \
             --versions '$Latest' \
             --query 'LaunchTemplateVersions[0].LaunchTemplateData' \
             --output json > lt-data.json
-          
+
           echo "lt_id=$LT_ID" >> $GITHUB_OUTPUT
 
       - name: Create new Launch Template version
