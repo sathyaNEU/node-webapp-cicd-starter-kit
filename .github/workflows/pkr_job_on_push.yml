@@ -52,7 +52,7 @@ jobs:
     needs: packer-build
     uses: ./.github/workflows/rolling_update.yml
     with:
-      environment: ${{ vars.USE_ENVIRONMENT }}
+      env: ${{ vars.USE_ENVIRONMENT }}
     secrets:
       DEMO_AWS_ACCESS_KEY_ID: ${{ secrets.DEMO_AWS_ACCESS_KEY_ID }}
       DEMO_AWS_SECRET_ACCESS_KEY: ${{ secrets.DEMO_AWS_SECRET_ACCESS_KEY }}
