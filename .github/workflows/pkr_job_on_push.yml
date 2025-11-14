@@ -53,3 +53,4 @@ jobs:
     uses: ./.github/workflows/rolling_update.yml
     with:
       env: ${{ vars.USE_ENVIRONMENT }}
+    secrets: inherit
