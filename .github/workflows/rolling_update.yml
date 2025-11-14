@@ -5,17 +5,18 @@ on:
     branches:
       - main
 
-  workflow_call:
-    inputs:
-      env:
-        required: true
-        type: string
-        description: 'Environment to deploy to (demo, prod, etc.)'
+  # workflow_call:
+  #   inputs:
+  #     env:
+  #       required: true
+  #       type: string
+  #       description: 'Environment to deploy to (demo, prod, etc.)'
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: ${{ inputs.env }}
+    # environment: ${{ inputs.env }}
+    environment: demo
     steps:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
