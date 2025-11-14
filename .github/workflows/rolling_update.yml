@@ -42,7 +42,7 @@ jobs:
           LT_NAME="${{ vars.ENVIRONMENT }}-app-lt"
 
           LT_ID=$(aws ec2 describe-launch-templates \
-            --filters "Name=launch-template-name,Values=$LT_NAME" \
+            --filters "Name=launch-template-name,Values=${LT_NAME}*" \
             --query "LaunchTemplates[0].LaunchTemplateId" \
             --output text)
 
