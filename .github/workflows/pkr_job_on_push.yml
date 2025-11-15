@@ -3,8 +3,7 @@ name: Build AMI with Packer
 on:
   push:
     branches:
-      - main
-      - prototyping
+      - demo
 
 jobs:
   run-test:
