@@ -1,22 +1,17 @@
 name: Rolling Update
 
 on:
-  pull_request:
-    branches:
-      - main
-
-  # workflow_call:
-  #   inputs:
-  #     env:
-  #       required: true
-  #       type: string
-  #       description: 'Environment to deploy to (demo, prod, etc.)'
+  workflow_call:
+    inputs:
+      env:
+        required: true
+        type: string
+        description: 'Environment to deploy to (demo, prod, etc.)'
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # environment: ${{ inputs.env }}
-    environment: demo
+    environment: ${{ inputs.env }}
     steps:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
