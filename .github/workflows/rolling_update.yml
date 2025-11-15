@@ -37,9 +37,16 @@ jobs:
           LT_NAME="${{ vars.ENVIRONMENT }}-app-lt"
 
           LT_ID=$(aws ec2 describe-launch-templates \
-            --filters "Name=launch-template-name,Values=$LT_NAME" \
+            --filters "Name=launch-template-name,Values=${LT_NAME}*" \
             --query "LaunchTemplates[0].LaunchTemplateId" \
             --output text)
+
+          if [ -z "$LT_ID" ] || [ "$LT_ID" = "None" ]; then
+            echo "No Launch Template found with name: $LT_NAME"
+            exit 1
+          fi
+
+          echo "Found Launch Template: $LT_ID"
 
           aws ec2 describe-launch-template-versions \
             --launch-template-id $LT_ID \
