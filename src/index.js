@@ -100,6 +100,7 @@ app.get("/healthz", async (req, res) => {
   try {
     await timedQuery(statsd, 'health_check_db_connection', () => checkConnection(prisma));
     await timedQuery(statsd, 'health_check_db_insert', () => insertHealthCheck(prisma));
+    console.log('health check log - 11/18')
     res.status(200).send();
   } catch (error) {
     logger.error("Error processing request", {
